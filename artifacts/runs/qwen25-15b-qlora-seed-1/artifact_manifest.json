@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0",
+  "run_id": "qwen25-15b-qlora-seed-1",
+  "generated_at": "2026-12-15T18:00:32.184585+00:00",
+  "files": [
+    {
+      "path": "config.json",
+      "size_bytes": 71,
+      "sha256": "a8d82be423fc02479d56940dd74746ebf470a6f26306765c51f16b92ee50a5dc"
+    },
+    {
+      "path": "metrics.json",
+      "size_bytes": 21614,
+      "sha256": "55beba2dd0ba66e67de2e675196479c365e4c31c58116d699d977b3de9806fe2"
+    },
+    {
+      "path": "train_log.jsonl",
+      "size_bytes": 47119,
+      "sha256": "bc9153fc57bf6bedc5f3574717921c0e7d0b32c856190f2764554954387303ff"
+    },
+    {
+      "path": "eval_metrics.json",
+      "size_bytes": 743,
+      "sha256": "4b3bc72129172db8af5d67ae6f52bdf1119976b044e2647fcde258363800db77"
+    },
+    {
+      "path": "predictions.jsonl",
+      "size_bytes": 1127535,
+      "sha256": "306338fe159caddfaee9709f1e453c35b7517a197a51ba5ecdc7e731d3229e34"
+    },
+    {
+      "path": "checkpoint/README.md",
+      "size_bytes": 5188,
+      "sha256": "c08355cbf52165af77bbf8e1aa205d2013147330ed5f14300ceb821e1f32cbd9"
+    },
+    {
+      "path": "checkpoint/adapter_config.json",
+      "size_bytes": 1147,
+      "sha256": "8176b2349da6783db80d2eb9b5153760c8e76e372bd91521eb4e09bcaf8906e9"
+    },
+    {
+      "path": "checkpoint/adapter_model.safetensors",
+      "size_bytes": 8745704,
+      "sha256": "0f2b83e7b41e5690df4f19e7f9a5cdce67b0e31039a8fe2af3ebe4efc4b3aabd"
+    },
+    {
+      "path": "checkpoint/chat_template.jinja",
+      "size_bytes": 2427,
+      "sha256": "44d5f08f3f72b837eaad09f13a54c1f9f4eb58d75240334548b7fd52a5437fa5"
+    },
+    {
+      "path": "checkpoint/tokenizer.json",
+      "size_bytes": 11421892,
+      "sha256": "3fd169731d2cbde95e10bf356d66d5997fd885dd8dbb6fb4684da3f23b2585d8"
+    },
+    {
+      "path": "checkpoint/tokenizer_config.json",
+      "size_bytes": 697,
+      "sha256": "ddb9f850ca6559a928bb25d511f72e3c6eff81395334a4e0eeec670448333d09"
+    },
+    {
+      "path": "checkpoint/training_args.bin",
+      "size_bytes": 5329,
+      "sha256": "6a30f4187c4c365f253f59de3ef9cd31871b6513557d4544449677f247901b39"
+    }
+  ]
+}

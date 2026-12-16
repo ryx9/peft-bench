@@ -1,0 +1,98 @@
+{
+  "schema_version": "1.0",
+  "run_id": "pilot-qwen25-3b-s1",
+  "status": "completed",
+  "model": {
+    "id": "Qwen/Qwen2.5-3B",
+    "revision": null,
+    "parameters": 1702359040
+  },
+  "dataset": {
+    "id": "databricks/databricks-dolly-15k",
+    "revision": "2537fb912ac88184",
+    "split_manifest": "0ca4b57d6b39d03eec71aad582af5807cb22a54e8ba7ca91767614faed637a52",
+    "train_examples": 12009,
+    "validation_examples": 1501,
+    "test_examples": 1501
+  },
+  "seed": 1,
+  "quantization": {
+    "method": "QLoRA",
+    "bits": 4,
+    "quant_type": "nf4",
+    "double_quant": true,
+    "compute_dtype": "float16"
+  },
+  "adapter": {
+    "rank": 8,
+    "alpha": 16,
+    "dropout": 0.05,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj"
+    ],
+    "trainable_parameters": 3686400,
+    "trainable_percentage": 0.2165465635263405,
+    "adapter_size_mb": 25.005647659301758
+  },
+  "training": {
+    "epochs": 3,
+    "max_sequence_length": 512,
+    "micro_batch_size": 1,
+    "gradient_accumulation_steps": 16,
+    "effective_batch_size": 16,
+    "optimizer": "paged_adamw_8bit",
+    "learning_rate": 0.0002,
+    "training_time_seconds": 305.23688101768494,
+    "tokens_per_second": null,
+    "peak_vram_allocated_mb": 8576.76806640625,
+    "peak_vram_reserved_mb": 13842.0,
+    "train_loss": [],
+    "response_only_validation_loss": [
+      {
+        "step": 2,
+        "loss": 1.7763055562973022
+      }
+    ],
+    "final_train_loss": 1.8628082275390625
+  },
+  "evaluation": {
+    "bertscore_precision": null,
+    "bertscore_recall": null,
+    "bertscore_f1": null,
+    "rouge1": null,
+    "rouge2": null,
+    "rougeL": null,
+    "response_only_loss": null,
+    "perplexity": null
+  },
+  "inference": {
+    "latency_ms": null,
+    "time_to_first_token_ms": null,
+    "tokens_per_second": null,
+    "batch_size": null,
+    "generation_config": null
+  },
+  "environment": {
+    "gpu_name": "Tesla T4",
+    "gpu_vram_mb": 14912.6875,
+    "cuda_version": "13.0",
+    "python_version": "3.13.18",
+    "torch_version": "2.14.1+cu130",
+    "transformers_version": "5.24.1",
+    "peft_version": "0.22.0",
+    "trl_version": "1.20.0",
+    "bitsandbytes_version": "0.50.2"
+  },
+  "timestamps": {
+    "created_at": "2026-12-11T09:56:39.420358+00:00",
+    "started_at": "2026-12-11T09:56:39.444419+00:00",
+    "last_updated_at": "2026-12-11T10:03:56.654514+00:00",
+    "completed_at": "2026-12-11T10:03:56.654491+00:00"
+  },
+  "warnings": [],
+  "errors": [],
+  "deviations": []
+}
