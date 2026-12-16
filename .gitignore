@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+.cache/
+cache/
+/data/
+/datasets/
+artifacts/runs/*/checkpoint/
+artifacts/runs/*/trainer/
+artifacts/runs/*/eval_progress.jsonl
+artifacts/runs/smoke-*/
+*.log
+*.safetensors
+*.bin
+*.pt
+*.pth
