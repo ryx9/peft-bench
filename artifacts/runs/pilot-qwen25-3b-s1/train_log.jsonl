@@ -1,0 +1,2 @@
+{"step": 2, "time_utc": "2026-12-11T10:03:54.824895+00:00", "eval_loss": 1.7763055562973022, "eval_runtime": 282.1106, "eval_samples_per_second": 5.321, "eval_steps_per_second": 0.666, "epoch": 0.0026646681655425096}
+{"step": 2, "time_utc": "2026-12-11T10:03:55.906735+00:00", "train_runtime": 304.6813, "train_samples_per_second": 0.105, "train_steps_per_second": 0.007, "total_flos": 75435193344000.0, "train_loss": 1.8628082275390625, "epoch": 0.0026646681655425096}
