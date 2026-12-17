@@ -5,6 +5,8 @@
   "properties": {
     "schema_version": {"const": "1.0"},
     "run_id": {"type": "string"},
+    "method": {"type": "string"},
+    "phase": {"type": "string"},
     "status": {"enum": ["pending", "queued", "running", "completed", "failed", "interrupted", "incomplete"]},
     "model": {"type": "object", "required": ["id", "revision", "parameters"]},
     "dataset": {"type": "object", "required": ["id", "revision", "split_manifest"]},

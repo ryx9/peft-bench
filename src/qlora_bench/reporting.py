@@ -65,6 +65,20 @@ def _summary_stats(nums):
     return {'n': len(nums), 'mean': mean, 'sample_std': std}
 
 
+def _infer_method(m, metrics_path=None, runs_dir=None):
+    explicit = m.get('method')
+    if explicit:
+        return str(explicit).lower()
+    q_method = m.get('quantization', {}).get('method')
+    if q_method:
+        return str(q_method).lower()
+    if metrics_path is not None and runs_dir is not None:
+        parent = Path(metrics_path).parent.parent
+        if parent.resolve() != Path(runs_dir).resolve():
+            return parent.name.lower()
+    return 'qlora'
+
+
 def _extract_run_flat(m, base_by_model):
     model_id = m['model']['id']
     ev = m.get('evaluation', {})
@@ -81,6 +95,7 @@ def _extract_run_flat(m, base_by_model):
 
     row = {
         'run_id': m['run_id'],
+        'method': m.get('method', _infer_method(m)),
         'phase': m.get('phase', 'pilot' if m['run_id'].startswith('pilot-') else 'benchmark'),
         'status': m['status'],
         'model_id': model_id,
@@ -122,22 +137,55 @@ def _extract_run_flat(m, base_by_model):
 
 def _discover_baselines(runs_dir):
     baselines = {}
-    for p in sorted(Path(runs_dir).glob('base-*/eval_metrics.json')):
+    for p in sorted(Path(runs_dir).rglob('eval_metrics.json')):
+        if 'checkpoint' in p.parts or 'trainer' in p.parts:
+            continue
+        if not p.parent.name.startswith('base-'):
+            continue
         data = json.loads(p.read_text())
         model_id = _infer_base_model_id(p.parent.name, data)
         if not model_id:
             continue
         data = dict(data)
         data['model_id'] = model_id
+        data['method'] = 'base'
         data['_artifact_path'] = str(p.parent)
         baselines[model_id] = data
     return baselines
 
 
-def aggregate(runs_dir='artifacts/runs', out_dir='artifacts/registry', config_path='configs/benchmark.yaml', schema_path='schemas/metrics.schema.json'):
+def _results_csv_rows(baselines, flat_rows, cols):
+    rows = []
+    for mid, b in sorted(baselines.items()):
+        rows.append({
+            'run_id': b['run_id'],
+            'method': 'base',
+            'phase': 'baseline',
+            'status': 'completed',
+            'model_id': mid,
+            'seed': '',
+            'gpu_name': '',
+            **{k: b.get(k) for k in QUALITY_FIELDS},
+            'inference_latency_ms': b.get('mean_latency_ms'),
+            'inference_ttft_ms': b.get('mean_ttft_ms'),
+            'inference_tokens_per_second': b.get('mean_generation_tokens_per_second'),
+        })
+    for r in flat_rows:
+        rows.append({c: r.get(c) for c in cols})
+    return rows
+
+
+def aggregate(
+    runs_dir='artifacts/runs',
+    out_dir='artifacts/registry',
+    config_path='configs/benchmark.yaml',
+    schema_path='schemas/metrics.schema.json',
+    method=None,
+):
     cfg = load_config(config_path) if Path(config_path).exists() else None
     planned_models = [m['id'] for m in cfg['models']] if cfg else ['Qwen/Qwen2.5-1.5B', 'Qwen/Qwen2.5-3B']
     planned_seeds = list(cfg['seeds']) if cfg else [1, 2, 3]
+    method_filter = method.lower() if method else None
 
     baselines = _discover_baselines(runs_dir)
 
@@ -145,21 +193,29 @@ def aggregate(runs_dir='artifacts/runs', out_dir='artifacts/registry', config_pa
     seen_completed_keys = set()
     duplicate_attempts = []
     by_model_completed = defaultdict(list)
+    by_method_model_completed = defaultdict(lambda: defaultdict(list))
 
-    for p in sorted(Path(runs_dir).glob('*/metrics.json')):
+    for p in sorted(Path(runs_dir).rglob('metrics.json')):
+        if 'checkpoint' in p.parts or 'trainer' in p.parts:
+            continue
         m = json.loads(p.read_text())
         validate_metrics(m, schema_path=schema_path)
+        run_method = _infer_method(m, metrics_path=p, runs_dir=runs_dir)
+        if method_filter and run_method != method_filter:
+            continue
         m['_artifact_path'] = str(p.parent)
+        m['method'] = run_method
         phase = m.get('phase', 'pilot' if m['run_id'].startswith('pilot-') else 'benchmark')
         m['phase'] = phase
         records.append(m)
         if m['status'] == 'completed' and phase == 'benchmark':
-            key = (m['model']['id'], m['seed'])
+            key = (m['model']['id'], run_method, m['seed'])
             if key in seen_completed_keys:
                 duplicate_attempts.append(m['run_id'])
             else:
                 seen_completed_keys.add(key)
                 by_model_completed[m['model']['id']].append(m)
+                by_method_model_completed[run_method][m['model']['id']].append(m)
 
     flat_rows = [_extract_run_flat(m, baselines) for m in records]
     flat_by_id = {r['run_id']: r for r in flat_rows}
@@ -182,6 +238,26 @@ def aggregate(runs_dir='artifacts/runs', out_dir='artifacts/registry', config_pa
             model_summary['metrics'][f] = _summary_stats(nums)
         summary[model_id] = model_summary
 
+    summary_by_method = {}
+    methods_present = sorted({m['method'] for m in records} | ({method_filter} if method_filter else set()))
+    for m_name in methods_present:
+        summary_by_method[m_name] = {}
+        for model_id in planned_models:
+            completed_runs = by_method_model_completed[m_name].get(model_id, [])
+            completed_seeds = sorted(r['seed'] for r in completed_runs)
+            missing_seeds = [s for s in planned_seeds if s not in completed_seeds]
+            m_summary = {
+                'completed_seeds': completed_seeds,
+                'missing_seeds': missing_seeds,
+                'seed_coverage_complete': len(missing_seeds) == 0,
+                'baseline': baselines.get(model_id),
+                'metrics': {},
+            }
+            for f in all_fields:
+                nums = [flat_by_id[r['run_id']][f] for r in completed_runs if flat_by_id[r['run_id']][f] is not None]
+                m_summary['metrics'][f] = _summary_stats(nums)
+            summary_by_method[m_name][model_id] = m_summary
+
     # Check split manifest consistency across recorded runs
     split_hashes = {
         m['dataset'].get('split_manifest')
@@ -194,55 +270,70 @@ def aggregate(runs_dir='artifacts/runs', out_dir='artifacts/registry', config_pa
     if duplicate_attempts:
         compatibility_warnings.append(f'Duplicate completed attempts excluded from seed aggregation: {duplicate_attempts}')
 
+    seen_model_seeds = {(mid, s) for (mid, _m, s) in seen_completed_keys}
     planned_pairs = [(mid, s) for mid in planned_models for s in planned_seeds]
     missing_planned = [
         {'model_id': mid, 'seed': s}
         for mid, s in planned_pairs
-        if (mid, s) not in seen_completed_keys
+        if (mid, s) not in seen_model_seeds
     ]
 
-    out = Path(out_dir)
-    out.mkdir(parents=True, exist_ok=True)
+    cols = ['run_id', 'method', 'phase', 'status', 'model_id', 'seed', 'gpu_name'] + QUALITY_FIELDS + EFFICIENCY_FIELDS + DELTA_FIELDS
+    csv_rows = _results_csv_rows(baselines, flat_rows, cols)
 
-    # Update runs.json registry cleanly
-    existing_exec = {}
-    runs_reg_path = out / 'runs.json'
-    if runs_reg_path.exists():
-        for entry in json.loads(runs_reg_path.read_text()).get('runs', []):
-            existing_exec[entry.get('run_id')] = entry
+    if out_dir is not None:
+        out = Path(out_dir)
+        out.mkdir(parents=True, exist_ok=True)
 
-    reg_entries = []
-    for mid, b in sorted(baselines.items()):
-        rid = b['run_id']
-        reg_entries.append({
-            'run_id': rid,
-            'role': 'baseline',
-            'model': mid,
-            'seed': None,
-            'attempt': 1,
-            'execution_id': existing_exec.get(rid, {}).get('execution_id'),
-            'status': 'completed',
-            'timestamps': {'measured_at': b.get('measured_at')},
-            'artifact_location': b['_artifact_path'],
-        })
-    for m in records:
-        rid = m['run_id']
-        reg_entries.append({
-            'run_id': rid,
-            'role': m['phase'],
-            'model': m['model']['id'],
-            'seed': m['seed'],
-            'attempt': existing_exec.get(rid, {}).get('attempt', 1),
-            'execution_id': existing_exec.get(rid, {}).get('execution_id'),
-            'status': m['status'],
-            'timestamps': m.get('timestamps', {}),
-            'artifact_location': m['_artifact_path'],
-        })
-    atomic_json(runs_reg_path, {'schema_version': '1.0', 'updated_at': utcnow(), 'runs': reg_entries})
+        # Update runs.json registry cleanly
+        existing_exec = {}
+        runs_reg_path = out / 'runs.json'
+        if runs_reg_path.exists():
+            for entry in json.loads(runs_reg_path.read_text()).get('runs', []):
+                existing_exec[entry.get('run_id')] = entry
+
+        reg_entries = []
+        for mid, b in sorted(baselines.items()):
+            rid = b['run_id']
+            reg_entries.append({
+                'run_id': rid,
+                'method': 'base',
+                'role': 'baseline',
+                'model': mid,
+                'seed': None,
+                'attempt': 1,
+                'execution_id': existing_exec.get(rid, {}).get('execution_id'),
+                'status': 'completed',
+                'timestamps': {'measured_at': b.get('measured_at')},
+                'artifact_location': b['_artifact_path'],
+            })
+        for m in records:
+            rid = m['run_id']
+            reg_entries.append({
+                'run_id': rid,
+                'method': m['method'],
+                'role': m['phase'],
+                'model': m['model']['id'],
+                'seed': m['seed'],
+                'attempt': existing_exec.get(rid, {}).get('attempt', 1),
+                'execution_id': existing_exec.get(rid, {}).get('execution_id'),
+                'status': m['status'],
+                'timestamps': m.get('timestamps', {}),
+                'artifact_location': m['_artifact_path'],
+            })
+        atomic_json(runs_reg_path, {'schema_version': '1.0', 'updated_at': utcnow(), 'runs': reg_entries})
+
+        with (out / 'results.csv').open('w', newline='') as f:
+            w = csv.DictWriter(f, fieldnames=cols, lineterminator='\n')
+            w.writeheader()
+            for r in csv_rows:
+                w.writerow(r)
 
     consolidated = {
         'schema_version': '1.0',
         'generated_at': utcnow(),
+        'method': method_filter,
+        'methods': methods_present,
         'planned_runs': len(planned_pairs),
         'completed_runs': len(seen_completed_keys),
         'missing_planned_runs': missing_planned,
@@ -255,28 +346,13 @@ def aggregate(runs_dir='artifacts/runs', out_dir='artifacts/registry', config_pa
         'runs': records,
         'flat_runs': flat_rows,
         'aggregates': summary,
+        'aggregates_by_method': summary_by_method,
+        '_csv_cols': cols,
+        '_csv_rows': csv_rows,
     }
-    atomic_json(out / 'metrics.json', consolidated)
-
-    cols = ['run_id', 'phase', 'status', 'model_id', 'seed', 'gpu_name'] + QUALITY_FIELDS + EFFICIENCY_FIELDS + DELTA_FIELDS
-    with (out / 'results.csv').open('w', newline='') as f:
-        w = csv.DictWriter(f, fieldnames=cols)
-        w.writeheader()
-        for mid, b in sorted(baselines.items()):
-            w.writerow({
-                'run_id': b['run_id'],
-                'phase': 'baseline',
-                'status': 'completed',
-                'model_id': mid,
-                'seed': '',
-                'gpu_name': '',
-                **{k: b.get(k) for k in QUALITY_FIELDS},
-                'inference_latency_ms': b.get('mean_latency_ms'),
-                'inference_ttft_ms': b.get('mean_ttft_ms'),
-                'inference_tokens_per_second': b.get('mean_generation_tokens_per_second'),
-            })
-        for r in flat_rows:
-            w.writerow({c: r.get(c) for c in cols})
+    if out_dir is not None:
+        to_write = {k: v for k, v in consolidated.items() if not k.startswith('_')}
+        atomic_json(Path(out_dir) / 'metrics.json', to_write)
 
     return consolidated
 
@@ -529,8 +605,11 @@ def _build_qualitative_section(runs_dir, consolidated):
         metric_name = 'Token-F1'
 
     runs_dir = Path(runs_dir)
-    base_15_p = runs_dir / 'base-qwen25-15b' / 'predictions.jsonl'
-    base_3_p = runs_dir / 'base-qwen25-3b' / 'predictions.jsonl'
+    baselines = consolidated.get('baselines', {})
+    b15_dir = baselines.get('Qwen/Qwen2.5-1.5B', {}).get('_artifact_path')
+    b3_dir = baselines.get('Qwen/Qwen2.5-3B', {}).get('_artifact_path')
+    base_15_p = (Path(b15_dir) / 'predictions.jsonl') if b15_dir else (runs_dir / 'base' / 'base-qwen25-15b' / 'predictions.jsonl')
+    base_3_p = (Path(b3_dir) / 'predictions.jsonl') if b3_dir else (runs_dir / 'base' / 'base-qwen25-3b' / 'predictions.jsonl')
 
     completed_15 = [m for m in consolidated['runs'] if m.get('phase') == 'benchmark' and m['status'] == 'completed' and m['model']['id'] == 'Qwen/Qwen2.5-1.5B']
     completed_3 = [m for m in consolidated['runs'] if m.get('phase') == 'benchmark' and m['status'] == 'completed' and m['model']['id'] == 'Qwen/Qwen2.5-3B']
@@ -573,6 +652,8 @@ def _build_qualitative_section(runs_dir, consolidated):
     failures = sorted(scored, key=lambda x: (x['qlora_3b_score'], x['idx']))[:2]
     mid_case = sorted(scored, key=lambda x: abs(x['qlora_3b_score'] - 0.30))[0]
 
+    m15_tag = completed_15[0].get('method', 'qlora').upper()
+    m3_tag = completed_3[0].get('method', 'qlora').upper()
     lines = [
         f'Selection procedure: Deterministic ranking by {metric_name} over the {n} aligned held-out test predictions comparing `{completed_15[0]["run_id"]}` and `{completed_3[0]["run_id"]}` against `base-qwen25-15b` and `base-qwen25-3b`: top 2 improvements, 1 median case (~0.30 {metric_name}), and 2 lowest-scoring failure cases.',
         '',
@@ -592,12 +673,17 @@ def _build_qualitative_section(runs_dir, consolidated):
             f"- **Instruction**: {clip(item['instruction'])}",
             f"- **Reference**: {clip(item['reference'])}",
             f"- **Base 1.5B**: {clip(item['base_15b'])}",
-            f"- **QLoRA 1.5B ({completed_15[0]['run_id']})**: {clip(item['qlora_15b'])}",
+            f"- **{m15_tag} 1.5B ({completed_15[0]['run_id']})**: {clip(item['qlora_15b'])}",
             f"- **Base 3B**: {clip(item['base_3b'])}",
-            f"- **QLoRA 3B ({completed_3[0]['run_id']})**: {clip(item['qlora_3b'])}",
+            f"- **{m3_tag} 3B ({completed_3[0]['run_id']})**: {clip(item['qlora_3b'])}",
             '',
         ])
     return lines
+
+
+def _format_method_label(method):
+    labels = {'qlora': 'QLoRA', 'lora': 'LoRA', 'ia3': 'IA3', 'adalora': 'AdaLoRA', 'dora': 'DoRA', 'vera': 'VeRA'}
+    return labels.get((method or 'qlora').lower(), str(method).upper())
 
 
 def build_report(
@@ -606,31 +692,54 @@ def build_report(
     reports_dir='artifacts/reports',
     config_path='configs/benchmark.yaml',
     schema_path='schemas/metrics.schema.json',
+    method=None,
+    _emit_per_method=True,
 ):
-    consolidated = aggregate(runs_dir=runs_dir, out_dir=registry_dir, config_path=config_path, schema_path=schema_path)
+    method_filter = method.lower() if method else None
+    effective_registry = None if (method_filter and not _emit_per_method) else registry_dir
+    if method_filter and _emit_per_method and str(reports_dir) == 'artifacts/reports':
+        reports_dir = str(Path(reports_dir) / method_filter)
+        effective_registry = None
+
+    consolidated = aggregate(
+        runs_dir=runs_dir,
+        out_dir=effective_registry,
+        config_path=config_path,
+        schema_path=schema_path,
+        method=method_filter,
+    )
     rep_dir = Path(reports_dir)
     rep_dir.mkdir(parents=True, exist_ok=True)
     tables_dir = rep_dir / 'tables'
     tables_dir.mkdir(parents=True, exist_ok=True)
     figures = _generate_plots(consolidated, rep_dir / 'figures')
 
-    # Mirror machine-readable results into artifacts/reports/
+    # Mirror machine-readable results into report directory
+    csv_cols = consolidated.pop('_csv_cols')
+    csv_rows = consolidated.pop('_csv_rows')
     atomic_json(rep_dir / 'results.json', consolidated)
-    (rep_dir / 'results.csv').write_text((Path(registry_dir) / 'results.csv').read_text())
+    with (rep_dir / 'results.csv').open('w', newline='') as f:
+        w = csv.DictWriter(f, fieldnames=csv_cols, lineterminator='\n')
+        w.writeheader()
+        for r in csv_rows:
+            w.writerow(r)
 
     # Write aggregate summary CSV table
     with (tables_dir / 'summary_aggregates.csv').open('w', newline='') as f:
-        cols = ['model_id', 'metric', 'n', 'mean', 'sample_std']
-        w = csv.DictWriter(f, fieldnames=cols)
+        cols = ['method', 'model_id', 'metric', 'n', 'mean', 'sample_std']
+        w = csv.DictWriter(f, fieldnames=cols, lineterminator='\n')
         w.writeheader()
-        for mid, mdata in consolidated['aggregates'].items():
-            for metric_name, stat in mdata['metrics'].items():
-                w.writerow({'model_id': mid, 'metric': metric_name, **stat})
+        for m_name, model_map in consolidated.get('aggregates_by_method', {}).items():
+            for mid, mdata in model_map.items():
+                for metric_name, stat in mdata['metrics'].items():
+                    w.writerow({'method': m_name, 'model_id': mid, 'metric': metric_name, **stat})
 
     aggs = consolidated['aggregates']
     baselines = consolidated['baselines']
     records = consolidated['runs']
     flat_by_id = {r['run_id']: r for r in consolidated['flat_runs']}
+    methods_present = consolidated.get('methods') or (['qlora'] if not method_filter else [method_filter])
+    title_method = _format_method_label(method_filter or (methods_present[0] if len(methods_present) == 1 else 'PEFT'))
 
     recorded_bench = {
         (m['model']['id'], m['seed'])
@@ -645,31 +754,32 @@ def build_report(
     configured_seeds = list(cfg['seeds']) if cfg else [1]
     planned_seeds_count = len(configured_seeds)
     lines = [
-        '# QLoRA Benchmark Report: Qwen2.5-1.5B vs Qwen2.5-3B on Dolly 15K',
+        f'# {title_method} Benchmark Report: Qwen2.5-1.5B vs Qwen2.5-3B on Dolly 15K',
         '',
         f"_Generated at {consolidated['generated_at']} from validated run artifacts._",
         '',
         '## 1. Executive Summary',
         '',
-        f"- **Scope**: QLoRA-only 4-bit NF4 supervised fine-tuning of `Qwen/Qwen2.5-1.5B` and `Qwen/Qwen2.5-3B` (base checkpoints) on `databricks/databricks-dolly-15k` (80/10/10 split; configured seeds: `{configured_seeds}`).",
+        f"- **Methods Covered**: `{', '.join(methods_present)}` on `Qwen/Qwen2.5-1.5B` and `Qwen/Qwen2.5-3B` (base checkpoints) with `databricks/databricks-dolly-15k` (80/10/10 split; configured seeds: `{configured_seeds}`).",
         f"- **Run Status**: Planned benchmark runs: **{consolidated['planned_runs']}**; completed: **{consolidated['completed_runs']}**; active/incomplete/failed: **{len(consolidated['missing_or_incomplete'])}**; unstarted: **{unstarted_count}**.",
     ]
     if consolidated['compatibility_warnings']:
         lines.append(f"- **Compatibility Warnings**: {'; '.join(consolidated['compatibility_warnings'])}")
-    for mid in ['Qwen/Qwen2.5-1.5B', 'Qwen/Qwen2.5-3B']:
-        st = aggs.get(mid, {})
-        bs = st.get('metrics', {}).get('bertscore_f1', {})
-        rl = st.get('metrics', {}).get('rougeL', {})
-        dbs = st.get('metrics', {}).get('delta_bertscore_f1', {})
-        n_done = len(st.get('completed_seeds', []))
-        cov = f'complete ({n_done}/{planned_seeds_count})' if st.get('seed_coverage_complete') else f"incomplete ({n_done}/{planned_seeds_count}; missing seeds {st.get('missing_seeds')})"
-        lines.append(f"- **{mid}** [{cov}]: BERTScore F1 = {_fmt_mean_std(bs)}, ΔBERTScore F1 vs base = {_fmt_mean_std(dbs)}, ROUGE-L = {_fmt_mean_std(rl)}.")
+    for m_name, model_map in consolidated.get('aggregates_by_method', {}).items():
+        for mid in ['Qwen/Qwen2.5-1.5B', 'Qwen/Qwen2.5-3B']:
+            st = model_map.get(mid, {})
+            bs = st.get('metrics', {}).get('bertscore_f1', {})
+            rl = st.get('metrics', {}).get('rougeL', {})
+            dbs = st.get('metrics', {}).get('delta_bertscore_f1', {})
+            n_done = len(st.get('completed_seeds', []))
+            cov = f'complete ({n_done}/{planned_seeds_count})' if st.get('seed_coverage_complete') else f"incomplete ({n_done}/{planned_seeds_count}; missing seeds {st.get('missing_seeds')})"
+            lines.append(f"- **{mid} (`{m_name}`)** [{cov}]: BERTScore F1 = {_fmt_mean_std(bs)}, ΔBERTScore F1 vs base = {_fmt_mean_std(dbs)}, ROUGE-L = {_fmt_mean_std(rl)}.")
 
     lines += [
         '',
         '## 2. Research Questions',
         '',
-        '1. How well does QLoRA adapt each selected base model (`Qwen2.5-1.5B` and `Qwen2.5-3B`) to the Dolly 15K instruction dataset?',
+        f'1. How well does {title_method} adapt each selected base model (`Qwen2.5-1.5B` and `Qwen2.5-3B`) to the Dolly 15K instruction dataset?',
         '2. How do generation quality and response-only loss/perplexity differ between the two model sizes?',
         '3. What are the training costs in peak GPU memory (allocated vs reserved), wall-clock time, and throughput?',
         '4. What are the adapter storage size and inference costs (latency, TTFT, generation throughput)?',
@@ -681,17 +791,17 @@ def build_report(
         '- **Dataset & Split**: `databricks/databricks-dolly-15k` (CC BY-SA 3.0), shuffled with fixed seed `2025` into 80% train / 10% validation / 10% test (`12,009 / 1,501 / 1,501` examples). Split manifest hashes are verified across runs.',
         '- **Prompt & Masking**: Single template (`configs/prompt_template.txt`) including context only when present; max sequence length 512 tokens; prompt and padding tokens masked with `-100` so SFT loss and validation loss are computed on response tokens only.',
         '- **QLoRA Configuration**: 4-bit NF4 (`bitsandbytes`), double quantization enabled, FP16 compute dtype, LoRA rank `r=8`, `alpha=16`, `dropout=0.05`, target modules `["q_proj", "k_proj", "v_proj", "o_proj"]`, gradient checkpointing enabled, microbatch size 1, gradient accumulation 16 (effective batch 16), 3 epochs, `paged_adamw_8bit`, learning rate `2e-4`.',
-        '- **Evaluation Protocol**: Greedy decoding (`do_sample=False`, `batch_size=1`, `max_new_tokens=128`) on all 1,501 held-out test examples, evaluated with English BERTScore, ROUGE-1/2/L, response-only test loss, perplexity, latency, TTFT, and generation tokens/s. Each adapter is compared against its own untuned base checkpoint (`Δ = QLoRA − Base`).',
+        '- **Evaluation Protocol**: Greedy decoding (`do_sample=False`, `batch_size=1`, `max_new_tokens=128`) on all 1,501 held-out test examples, evaluated with English BERTScore, ROUGE-1/2/L, response-only test loss, perplexity, latency, TTFT, and generation tokens/s. Each adapter is compared against its own untuned base checkpoint (`Δ = Adapter − Base`).',
         '',
         '## 4. Execution Environment',
         '',
-        '| Run ID | Phase | GPU | VRAM (MiB) | CUDA | Python | PyTorch | Transformers | PEFT | bitsandbytes |',
-        '|---|---|---|---:|---|---|---|---|---|---|',
+        '| Run ID | Method | Phase | GPU | VRAM (MiB) | CUDA | Python | PyTorch | Transformers | PEFT | bitsandbytes |',
+        '|---|---|---|---|---:|---|---|---|---|---|---|',
     ]
     for m in records:
         e = m.get('environment', {})
         lines.append(
-            f"| {m['run_id']} | {m['phase']} | {e.get('gpu_name') or 'N/A'} | {_fmt(e.get('gpu_vram_mb'), 1)} | "
+            f"| {m['run_id']} | {m.get('method', 'qlora')} | {m['phase']} | {e.get('gpu_name') or 'N/A'} | {_fmt(e.get('gpu_vram_mb'), 1)} | "
             f"{e.get('cuda_version') or 'N/A'} | {e.get('python_version') or 'N/A'} | {e.get('torch_version') or 'N/A'} | "
             f"{e.get('transformers_version') or 'N/A'} | {e.get('peft_version') or 'N/A'} | {e.get('bitsandbytes_version') or 'N/A'} |"
         )
@@ -700,23 +810,23 @@ def build_report(
         '',
         '## 5. Run Accounting',
         '',
-        '| Run ID | Role / Phase | Model | Seed | Status | Started (UTC) | Completed (UTC) | Artifact Path |',
-        '|---|---|---|---:|---|---|---|---|',
+        '| Run ID | Method | Role / Phase | Model | Seed | Status | Started (UTC) | Completed (UTC) | Artifact Path |',
+        '|---|---|---|---|---:|---|---|---|---|',
     ]
     for mid, b in sorted(baselines.items()):
-        lines.append(f"| {b['run_id']} | baseline | {mid} | — | completed | — | {b.get('measured_at', '—')} | `{b['_artifact_path']}` |")
+        lines.append(f"| {b['run_id']} | base | baseline | {mid} | — | completed | — | {b.get('measured_at', '—')} | `{b['_artifact_path']}` |")
     for m in records:
         ts = m.get('timestamps', {})
-        lines.append(f"| {m['run_id']} | {m['phase']} | {m['model']['id']} | {m['seed']} | {m['status']} | {ts.get('started_at') or '—'} | {ts.get('completed_at') or '—'} | `{m['_artifact_path']}` |")
+        lines.append(f"| {m['run_id']} | {m.get('method', 'qlora')} | {m['phase']} | {m['model']['id']} | {m['seed']} | {m['status']} | {ts.get('started_at') or '—'} | {ts.get('completed_at') or '—'} | `{m['_artifact_path']}` |")
     for mp in consolidated['missing_planned_runs']:
-        lines.append(f"| (missing) | benchmark | {mp['model_id']} | {mp['seed']} | not_started | — | — | — |")
+        lines.append(f"| (missing) | {method_filter or 'qlora'} | benchmark | {mp['model_id']} | {mp['seed']} | not_started | — | — | — |")
 
     lines += [
         '',
         '## 6. Training Behavior',
         '',
-        '| Run ID | Model | Seed | Status | Final Train Loss | Epoch Val Losses (Response-Only) | Train Time (s) | Throughput (tok/s) |',
-        '|---|---|---:|---|---:|---|---:|---:|',
+        '| Run ID | Method | Model | Seed | Status | Final Train Loss | Epoch Val Losses (Response-Only) | Train Time (s) | Throughput (tok/s) |',
+        '|---|---|---|---:|---|---:|---|---:|---:|',
     ]
     for m in records:
         r = flat_by_id[m['run_id']]
@@ -724,7 +834,7 @@ def build_report(
         val_losses = [f"step {x['step']}: {x['loss']:.4f}" for x in tr.get('response_only_validation_loss', []) if isinstance(x, dict)]
         val_str = '; '.join(val_losses) if val_losses else 'N/A'
         lines.append(
-            f"| {m['run_id']} | {m['model']['id']} | {m['seed']} | {m['status']} | "
+            f"| {m['run_id']} | {r['method']} | {m['model']['id']} | {m['seed']} | {m['status']} | "
             f"{_fmt(tr.get('final_train_loss'))} | {val_str} | {_fmt(r.get('training_time_seconds'), 1)} | {_fmt(r.get('tokens_per_second'), 1)} |"
         )
 
@@ -734,12 +844,12 @@ def build_report(
         '',
         '> Note: Perplexity across different model tokenizers is only directly comparable within the same model family/tokenizer; `Qwen2.5-1.5B` and `Qwen2.5-3B` share the Qwen2.5 tokenizer vocabulary.',
         '',
-        '| Run ID | Model | Seed | BERTScore F1 | ΔBERTScore F1 | ROUGE-L | ΔROUGE-L | ROUGE-1 | ROUGE-2 | Response Loss | Perplexity |',
-        '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+        '| Run ID | Method | Model | Seed | BERTScore F1 | ΔBERTScore F1 | ROUGE-L | ΔROUGE-L | ROUGE-1 | ROUGE-2 | Response Loss | Perplexity |',
+        '|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
     ]
     for mid, b in sorted(baselines.items()):
         lines.append(
-            f"| {b['run_id']} | {mid} | base | {_fmt(b.get('bertscore_f1'))} | — | {_fmt(b.get('rougeL'))} | — | "
+            f"| {b['run_id']} | base | {mid} | base | {_fmt(b.get('bertscore_f1'))} | — | {_fmt(b.get('rougeL'))} | — | "
             f"{_fmt(b.get('rouge1'))} | {_fmt(b.get('rouge2'))} | {_fmt(b.get('response_only_loss'))} | {_fmt(b.get('perplexity'))} |"
         )
     for m in records:
@@ -747,33 +857,34 @@ def build_report(
             continue
         r = flat_by_id[m['run_id']]
         lines.append(
-            f"| {r['run_id']} | {r['model_id']} | {r['seed']} | {_fmt(r['bertscore_f1'])} | {_fmt(r['delta_bertscore_f1'])} | "
+            f"| {r['run_id']} | {r['method']} | {r['model_id']} | {r['seed']} | {_fmt(r['bertscore_f1'])} | {_fmt(r['delta_bertscore_f1'])} | "
             f"{_fmt(r['rougeL'])} | {_fmt(r['delta_rougeL'])} | {_fmt(r['rouge1'])} | {_fmt(r['rouge2'])} | "
             f"{_fmt(r['response_only_loss'])} | {_fmt(r['perplexity'])} |"
         )
 
     lines += ['', '### Aggregate Quality Summary (Mean ± Sample Std Across Completed Seeds)', '']
-    lines.append('| Model | Completed Seeds | BERTScore F1 | ΔBERTScore F1 | ROUGE-L | ΔROUGE-L | Response Loss | Perplexity |')
-    lines.append('|---|---:|---|---|---|---|---|---|')
-    for mid in ['Qwen/Qwen2.5-1.5B', 'Qwen/Qwen2.5-3B']:
-        st = aggs.get(mid, {})
-        ms = st.get('metrics', {})
-        lines.append(
-            f"| {mid} | {len(st.get('completed_seeds', []))}/{planned_seeds_count} | {_fmt_mean_std(ms.get('bertscore_f1'))} | "
-            f"{_fmt_mean_std(ms.get('delta_bertscore_f1'))} | {_fmt_mean_std(ms.get('rougeL'))} | "
-            f"{_fmt_mean_std(ms.get('delta_rougeL'))} | {_fmt_mean_std(ms.get('response_only_loss'))} | {_fmt_mean_std(ms.get('perplexity'))} |"
-        )
+    lines.append('| Method | Model | Completed Seeds | BERTScore F1 | ΔBERTScore F1 | ROUGE-L | ΔROUGE-L | Response Loss | Perplexity |')
+    lines.append('|---|---|---:|---|---|---|---|---|---|')
+    for m_name, model_map in consolidated.get('aggregates_by_method', {}).items():
+        for mid in ['Qwen/Qwen2.5-1.5B', 'Qwen/Qwen2.5-3B']:
+            st = model_map.get(mid, {})
+            ms = st.get('metrics', {})
+            lines.append(
+                f"| {m_name} | {mid} | {len(st.get('completed_seeds', []))}/{planned_seeds_count} | {_fmt_mean_std(ms.get('bertscore_f1'))} | "
+                f"{_fmt_mean_std(ms.get('delta_bertscore_f1'))} | {_fmt_mean_std(ms.get('rougeL'))} | "
+                f"{_fmt_mean_std(ms.get('delta_rougeL'))} | {_fmt_mean_std(ms.get('response_only_loss'))} | {_fmt_mean_std(ms.get('perplexity'))} |"
+            )
 
     lines += [
         '',
         '## 8. Resource Efficiency',
         '',
-        '| Run ID | Model | Seed | Trainable Params | Trainable % | Adapter Size (MB) | Peak Alloc VRAM (MB) | Peak Reserved VRAM (MB) | Inf Latency (ms) | TTFT (ms) | Inf tok/s |',
-        '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+        '| Run ID | Method | Model | Seed | Trainable Params | Trainable % | Adapter Size (MB) | Peak Alloc VRAM (MB) | Peak Reserved VRAM (MB) | Inf Latency (ms) | TTFT (ms) | Inf tok/s |',
+        '|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
     ]
     for mid, b in sorted(baselines.items()):
         lines.append(
-            f"| {b['run_id']} | {mid} | base | 0 | 0.000% | 0.00 | — | — | "
+            f"| {b['run_id']} | base | {mid} | base | 0 | 0.000% | 0.00 | — | — | "
             f"{_fmt(b.get('mean_latency_ms'), 1)} | {_fmt(b.get('mean_ttft_ms'), 1)} | {_fmt(b.get('mean_generation_tokens_per_second'), 2)} |"
         )
     for m in records:
@@ -781,7 +892,7 @@ def build_report(
             continue
         r = flat_by_id[m['run_id']]
         lines.append(
-            f"| {r['run_id']} | {r['model_id']} | {r['seed']} | {_fmt(r['trainable_parameters'])} | {_fmt(r['trainable_percentage'], 3)}% | "
+            f"| {r['run_id']} | {r['method']} | {r['model_id']} | {r['seed']} | {_fmt(r['trainable_parameters'])} | {_fmt(r['trainable_percentage'], 3)}% | "
             f"{_fmt(r['adapter_size_mb'], 2)} | {_fmt(r['peak_vram_allocated_mb'], 1)} | {_fmt(r['peak_vram_reserved_mb'], 1)} | "
             f"{_fmt(r['inference_latency_ms'], 1)} | {_fmt(r['inference_ttft_ms'], 1)} | {_fmt(r['inference_tokens_per_second'], 2)} |"
         )
@@ -790,7 +901,7 @@ def build_report(
         '',
         '## 9. Cross-Model Comparison (1.5B vs 3B)',
         '',
-        '| Metric | Qwen2.5-1.5B Base | Qwen2.5-1.5B QLoRA (Mean ± Std) | Qwen2.5-3B Base | Qwen2.5-3B QLoRA (Mean ± Std) |',
+        f'| Metric | Qwen2.5-1.5B Base | Qwen2.5-1.5B {title_method} (Mean ± Std) | Qwen2.5-3B Base | Qwen2.5-3B {title_method} (Mean ± Std) |',
         '|---|---|---|---|---|',
     ]
     for field, label, digits in [
@@ -847,7 +958,7 @@ def build_report(
         m15 = aggs['Qwen/Qwen2.5-1.5B']['metrics']
         m3 = aggs['Qwen/Qwen2.5-3B']['metrics']
         lines += [
-            f"- **RQ1 (Adaptation quality)**: Both models adapted to Dolly 15K via QLoRA (1.5B ΔBERTScore F1 = {_fmt_mean_std(m15['delta_bertscore_f1'])}, ΔROUGE-L = {_fmt_mean_std(m15['delta_rougeL'])}; 3B ΔBERTScore F1 = {_fmt_mean_std(m3['delta_bertscore_f1'])}, ΔROUGE-L = {_fmt_mean_std(m3['delta_rougeL'])}).",
+            f"- **RQ1 (Adaptation quality)**: Both models adapted to Dolly 15K via {title_method} (1.5B ΔBERTScore F1 = {_fmt_mean_std(m15['delta_bertscore_f1'])}, ΔROUGE-L = {_fmt_mean_std(m15['delta_rougeL'])}; 3B ΔBERTScore F1 = {_fmt_mean_std(m3['delta_bertscore_f1'])}, ΔROUGE-L = {_fmt_mean_std(m3['delta_rougeL'])}).",
             f"- **RQ2 (Quality & loss across sizes)**: 3B achieved BERTScore F1 = {_fmt_mean_std(m3['bertscore_f1'])} and test loss = {_fmt_mean_std(m3['response_only_loss'])} vs 1.5B BERTScore F1 = {_fmt_mean_std(m15['bertscore_f1'])} and test loss = {_fmt_mean_std(m15['response_only_loss'])}.",
             f"- **RQ3 (Training cost)**: 3B required {_fmt_mean_std(m3['training_time_hours'], 2)} hours and {_fmt_mean_std(m3['peak_vram_allocated_mb'], 1)} MB peak allocated VRAM vs {_fmt_mean_std(m15['training_time_hours'], 2)} hours and {_fmt_mean_std(m15['peak_vram_allocated_mb'], 1)} MB for 1.5B.",
             f"- **RQ4 (Adapter & inference cost)**: Adapter checkpoints are {_fmt_mean_std(m15['adapter_size_mb'], 2)} MB (1.5B) vs {_fmt_mean_std(m3['adapter_size_mb'], 2)} MB (3B); mean generation latency is {_fmt_mean_std(m15['inference_latency_ms'], 1)} ms vs {_fmt_mean_std(m3['inference_latency_ms'], 1)} ms.",
@@ -865,8 +976,21 @@ def build_report(
         '- **Schema**: `schemas/metrics.schema.json` (version `1.0`)',
         f"- **Split manifest hashes**: `{consolidated['split_manifest_hashes']}`",
         '- **Commands**: `qlora-bench validate-config`, `qlora-bench prepare-data`, `qlora-bench train`, `qlora-bench evaluate`, `qlora-bench aggregate`, `qlora-bench report`',
-        '- **Tables & Registry**: `artifacts/registry/runs.json`, `artifacts/registry/metrics.json`, `artifacts/registry/results.csv`, `artifacts/reports/results.json`, `artifacts/reports/results.csv`, `artifacts/reports/tables/summary_aggregates.csv`',
+        f"- **Tables & Registry**: `artifacts/registry/runs.json`, `artifacts/registry/metrics.json`, `artifacts/registry/results.csv`, `{rep_dir / 'results.json'}`, `{rep_dir / 'results.csv'}`, `{tables_dir / 'summary_aggregates.csv'}`",
     ]
 
     (rep_dir / 'report.md').write_text('\n'.join(lines) + '\n')
+
+    if _emit_per_method and not method_filter:
+        for m_name in methods_present:
+            build_report(
+                runs_dir=runs_dir,
+                registry_dir=None,
+                reports_dir=str(rep_dir / m_name),
+                config_path=config_path,
+                schema_path=schema_path,
+                method=m_name,
+                _emit_per_method=False,
+            )
+
     return consolidated

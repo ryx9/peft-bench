@@ -79,11 +79,21 @@ def upsert_registry_run(registry_path, entry):
     atomic_json(path, {'schema_version': '1.0', 'updated_at': utcnow(), 'runs': runs})
 
 
-def initial_metrics(run_id, model_id, seed, split_manifest=None, phase='benchmark'):
+def resolve_run_dir(output_root, run_id, method='qlora'):
+    root = Path(output_root)
+    if (root / run_id).exists():
+        return root / run_id
+    if method and root.name != method.lower():
+        return root / method.lower() / run_id
+    return root / run_id
+
+
+def initial_metrics(run_id, model_id, seed, split_manifest=None, phase='benchmark', method='qlora'):
     now = utcnow()
     return {
         'schema_version': '1.0',
         'run_id': run_id,
+        'method': (method or 'qlora').lower(),
         'phase': phase,
         'status': 'pending',
         'model': {'id': model_id, 'revision': None, 'parameters': None},

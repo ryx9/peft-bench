@@ -15,6 +15,7 @@ def main():
     p.add_argument('--model', required=True)
     p.add_argument('--seed', type=int, default=1)
     p.add_argument('--run-id', required=True)
+    p.add_argument('--method', default='qlora')
     p.add_argument('--repo', default=os.environ.get('QLORA_REPO_URL'))
     p.add_argument('--artifact-dir', default=os.environ.get('QLORA_ARTIFACT_DIR'))
     p.add_argument('--max-steps', type=int, default=2)
@@ -61,6 +62,7 @@ def main():
             '--model', a.model,
             '--seed', str(a.seed),
             '--run-id', a.run_id,
+            '--method', a.method,
             '--data-dir', str(data_dir),
             '--output-root', str(runs_dir),
         ]
@@ -72,6 +74,7 @@ def main():
             sys.executable, '-m', 'qlora_bench.cli', 'evaluate',
             '--model', a.model,
             '--run-id', a.run_id,
+            '--method', a.method,
             '--split-path', str(data_dir / 'split_manifest.json'),
             '--output-root', str(runs_dir),
         ]

@@ -5,7 +5,7 @@ import time
 from importlib import metadata as package_metadata
 from pathlib import Path
 
-from .metrics import atomic_json, initial_metrics, utcnow, write_artifact_manifest
+from .metrics import atomic_json, initial_metrics, resolve_run_dir, utcnow, write_artifact_manifest
 from .model import load_qlora_model
 
 
@@ -25,7 +25,7 @@ def _resolve_model_revision(model, model_id):
         return None
 
 
-def run_train(model_id, seed, run_id, data_dir='artifacts/data', output_root='artifacts/runs', max_steps=None, resume=False):
+def run_train(model_id, seed, run_id, data_dir='artifacts/data', output_root='artifacts/runs', max_steps=None, resume=False, method='qlora'):
     import torch
     from datasets import load_dataset
     from transformers import AutoTokenizer, DataCollatorForSeq2Seq, Trainer, TrainerCallback, TrainingArguments
@@ -36,7 +36,8 @@ def run_train(model_id, seed, run_id, data_dir='artifacts/data', output_root='ar
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
 
-    root = Path(output_root) / run_id
+    method = (method or 'qlora').lower()
+    root = resolve_run_dir(output_root, run_id, method=method)
     if root.exists() and not resume:
         raise FileExistsError(f'Run directory exists; refusing overwrite: {root}')
     root.mkdir(parents=True, exist_ok=True)
@@ -57,8 +58,8 @@ def run_train(model_id, seed, run_id, data_dir='artifacts/data', output_root='ar
         m['training']['prior_segment_seconds'] = prior_seconds
         m['deviations'].append(f'Resumed from latest available Trainer checkpoint (prior_segment_seconds={prior_seconds:.1f}).')
     else:
-        m = initial_metrics(run_id, model_id, seed, phase='pilot' if max_steps else 'benchmark')
-        (root / 'config.json').write_text(json.dumps({'model_id': model_id, 'seed': seed, 'max_steps': max_steps}, indent=2) + '\n')
+        m = initial_metrics(run_id, model_id, seed, phase='pilot' if max_steps else 'benchmark', method=method)
+        (root / 'config.json').write_text(json.dumps({'model_id': model_id, 'method': method, 'seed': seed, 'max_steps': max_steps}, indent=2) + '\n')
     atomic_json(root / 'metrics.json', m)
 
     with (root / 'train_log.jsonl').open('a') as log:

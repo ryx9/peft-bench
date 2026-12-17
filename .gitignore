@@ -5,10 +5,10 @@ __pycache__/
 cache/
 /data/
 /datasets/
-artifacts/runs/*/checkpoint/
-artifacts/runs/*/trainer/
-artifacts/runs/*/eval_progress.jsonl
-artifacts/runs/smoke-*/
+artifacts/runs/**/checkpoint/
+artifacts/runs/**/trainer/
+artifacts/runs/**/eval_progress.jsonl
+artifacts/runs/**/smoke-*/
 *.log
 *.safetensors
 *.bin

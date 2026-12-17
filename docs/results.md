@@ -2,7 +2,7 @@
 
 The QLoRA-only SFT benchmark comparing `Qwen/Qwen2.5-1.5B` and `Qwen/Qwen2.5-3B` (base checkpoints, 4-bit NF4, rank 8, alpha 16, 3 epochs, seed 1 per model) on `databricks/databricks-dolly-15k` (fixed `12,009 / 1,501 / 1,501` train/validation/test split, hash `0ca4b57d6b39d03eec71aad582af5807cb22a54e8ba7ca91767614faed637a52`) has completed on Google Colab Tesla T4 GPUs.
 
-Full report, training curves, visual comparisons, qualitative examples, and reproducibility metadata are generated in [`artifacts/reports/report.md`](../artifacts/reports/report.md) (with machine-readable outputs in [`artifacts/reports/results.json`](../artifacts/reports/results.json), [`artifacts/reports/results.csv`](../artifacts/reports/results.csv), and [`artifacts/reports/tables/summary_aggregates.csv`](../artifacts/reports/tables/summary_aggregates.csv)).
+Full report, training curves, visual comparisons, qualitative examples, and reproducibility metadata are generated in [`artifacts/reports/qlora/report.md`](../artifacts/reports/qlora/report.md) (and mirrored in the combined [`artifacts/reports/report.md`](../artifacts/reports/report.md), with machine-readable outputs in [`artifacts/reports/qlora/results.json`](../artifacts/reports/qlora/results.json), [`artifacts/reports/qlora/results.csv`](../artifacts/reports/qlora/results.csv), and [`artifacts/reports/qlora/tables/summary_aggregates.csv`](../artifacts/reports/qlora/tables/summary_aggregates.csv)).
 
 ## Summary (Held-Out Test Set, `n = 1,501`, Greedy Decoding)
 

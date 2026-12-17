@@ -4,7 +4,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from .metrics import atomic_json, initial_metrics, upsert_registry_run
+from .metrics import atomic_json, initial_metrics, resolve_run_dir, upsert_registry_run
 
 
 def main():
@@ -22,6 +22,7 @@ def main():
     r.add_argument('--model', required=True)
     r.add_argument('--seed', required=True, type=int)
     r.add_argument('--run-id', required=True)
+    r.add_argument('--method', default='qlora')
     r.add_argument('--output-root', default='artifacts/runs')
     r.add_argument('--registry-dir', default='artifacts/registry')
 
@@ -29,6 +30,7 @@ def main():
     t.add_argument('--model', required=True)
     t.add_argument('--seed', type=int, required=True)
     t.add_argument('--run-id', required=True)
+    t.add_argument('--method', default='qlora')
     t.add_argument('--max-steps', type=int)
     t.add_argument('--data-dir', default='artifacts/data')
     t.add_argument('--output-root', default='artifacts/runs')
@@ -37,6 +39,7 @@ def main():
     e = sub.add_parser('evaluate')
     e.add_argument('--model', required=True)
     e.add_argument('--run-id', required=True)
+    e.add_argument('--method')
     e.add_argument('--adapter')
     e.add_argument('--limit', type=int)
     e.add_argument('--split-path', default='artifacts/data/split_manifest.json')
@@ -51,11 +54,13 @@ def main():
     a = sub.add_parser('aggregate')
     a.add_argument('--runs', default='artifacts/runs')
     a.add_argument('--out', default='artifacts/registry')
+    a.add_argument('--method')
 
     rep = sub.add_parser('report')
     rep.add_argument('--runs', default='artifacts/runs')
     rep.add_argument('--registry', default='artifacts/registry')
     rep.add_argument('--reports', default='artifacts/reports')
+    rep.add_argument('--method')
 
     col = sub.add_parser('colab-check')
     col.add_argument('--submit', action='store_true')
@@ -70,17 +75,19 @@ def main():
         from .data import prepare_data
         prepare_data(args.output, args.seed)
     elif args.cmd == 'init-run':
-        path = Path(args.output_root) / args.run_id
+        method = args.method.lower()
+        path = resolve_run_dir(args.output_root, args.run_id, method=method)
         if path.exists():
             raise SystemExit(f'Will not overwrite existing run: {path}')
         path.mkdir(parents=True)
-        m = initial_metrics(args.run_id, args.model, args.seed)
+        m = initial_metrics(args.run_id, args.model, args.seed, method=method)
         atomic_json(path / 'metrics.json', m)
         (path / 'train_log.jsonl').touch()
         upsert_registry_run(
             Path(args.registry_dir) / 'runs.json',
             {
                 'run_id': args.run_id,
+                'method': method,
                 'role': 'benchmark',
                 'model': args.model,
                 'seed': args.seed,
@@ -102,6 +109,7 @@ def main():
             output_root=args.output_root,
             max_steps=args.max_steps,
             resume=args.resume,
+            method=args.method,
         )
     elif args.cmd == 'evaluate':
         from .evaluate import evaluate
@@ -114,6 +122,7 @@ def main():
                     split_path=args.split_path,
                     output_root=args.output_root,
                     limit=args.limit,
+                    method=args.method,
                 ),
                 indent=2,
             )
@@ -127,10 +136,10 @@ def main():
         print('valid')
     elif args.cmd == 'aggregate':
         from .reporting import aggregate
-        aggregate(args.runs, args.out)
+        aggregate(args.runs, args.out, method=args.method)
     elif args.cmd == 'report':
         from .reporting import build_report
-        build_report(runs_dir=args.runs, registry_dir=args.registry, reports_dir=args.reports)
+        build_report(runs_dir=args.runs, registry_dir=args.registry, reports_dir=args.reports, method=args.method)
     elif args.cmd == 'colab-check':
         exe = shutil.which('colab')
         if not exe:

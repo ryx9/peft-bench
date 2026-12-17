@@ -4,7 +4,7 @@ import time
 from pathlib import Path
 
 from .formatting import format_example, tokenize_example
-from .metrics import atomic_json, utcnow, write_artifact_manifest
+from .metrics import atomic_json, resolve_run_dir, utcnow, write_artifact_manifest
 from .model import load_qlora_model
 
 
@@ -37,6 +37,7 @@ def evaluate(
     output_root='artifacts/runs',
     limit=None,
     warmup_examples=2,
+    method=None,
 ):
     import torch
     from bert_score import score as bert_score
@@ -75,7 +76,8 @@ def evaluate(
     loss_sum = 0.0
     response_token_count = 0
 
-    out = Path(output_root) / run_id
+    resolved_method = (method or ('base' if (not adapter_path and run_id.startswith('base')) else 'qlora')).lower()
+    out = resolve_run_dir(output_root, run_id, method=resolved_method)
     out.mkdir(parents=True, exist_ok=True)
     pred_path = out / 'predictions.jsonl'
     progress_path = out / 'eval_progress.jsonl'

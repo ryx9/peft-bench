@@ -56,6 +56,41 @@ class TestReporting(unittest.TestCase):
             self.assertTrue((rep / 'results.json').exists())
             self.assertTrue((rep / 'figures' / 'bertscore_vs_peak_vram.png').exists())
 
+    def test_nested_method_directories_and_per_method_reports(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            runs = root / 'runs'
+            reg = root / 'registry'
+            rep = root / 'reports'
+
+            (runs / 'base' / 'base-qwen25-15b').mkdir(parents=True)
+            atomic_json(runs / 'base' / 'base-qwen25-15b' / 'eval_metrics.json', {
+                'schema_version': '1.0',
+                'run_id': 'base-qwen25-15b',
+                'model_id': 'Qwen/Qwen2.5-1.5B',
+                'bertscore_f1': 0.87,
+                'rougeL': 0.28,
+            })
+
+            for method in ('qlora', 'lora'):
+                rid = f'qwen25-15b-{method}-seed-1'
+                m = initial_metrics(rid, 'Qwen/Qwen2.5-1.5B', 1, split_manifest='abc', method=method)
+                m['status'] = 'completed'
+                m['evaluation'].update({'bertscore_f1': 0.89, 'rougeL': 0.34})
+                validate_metrics(m)
+                atomic_json(runs / method / rid / 'metrics.json', m)
+
+            consolidated = build_report(runs_dir=str(runs), registry_dir=str(reg), reports_dir=str(rep))
+            self.assertEqual(consolidated['completed_runs'], 2)
+            self.assertEqual(consolidated['methods'], ['lora', 'qlora'])
+            self.assertTrue((rep / 'qlora' / 'report.md').exists())
+            self.assertTrue((rep / 'lora' / 'report.md').exists())
+            reg_runs = json.loads((reg / 'runs.json').read_text())['runs']
+            methods_by_id = {r['run_id']: r['method'] for r in reg_runs}
+            self.assertEqual(methods_by_id['base-qwen25-15b'], 'base')
+            self.assertEqual(methods_by_id['qwen25-15b-qlora-seed-1'], 'qlora')
+            self.assertEqual(methods_by_id['qwen25-15b-lora-seed-1'], 'lora')
+
 
 if __name__ == '__main__':
     unittest.main()

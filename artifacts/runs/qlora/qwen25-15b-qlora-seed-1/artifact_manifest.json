@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "run_id": "qwen25-15b-qlora-seed-1",
-  "generated_at": "2026-12-15T18:00:32.184585+00:00",
+  "generated_at": "2026-12-17T17:00:00.384817+00:00",
   "files": [
     {
       "path": "config.json",
@@ -10,8 +10,8 @@
     },
     {
       "path": "metrics.json",
-      "size_bytes": 21614,
-      "sha256": "55beba2dd0ba66e67de2e675196479c365e4c31c58116d699d977b3de9806fe2"
+      "size_bytes": 21635,
+      "sha256": "9c3893b6fc61796a92191576b5613d2ee58a8273df2a17e39bd52b9ca53a9f12"
     },
     {
       "path": "train_log.jsonl",

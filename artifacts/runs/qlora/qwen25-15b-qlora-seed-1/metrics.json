@@ -1,6 +1,7 @@
 {
   "schema_version": "1.0",
   "run_id": "qwen25-15b-qlora-seed-1",
+  "method": "qlora",
   "phase": "benchmark",
   "status": "completed",
   "model": {

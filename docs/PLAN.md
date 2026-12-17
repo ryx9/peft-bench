@@ -9,30 +9,48 @@
 ## 0. Read This First (All Members)
 
 ### What Is Already Done (`master`)
-- **Untuned base baselines** (`n = 1,501` test examples): `artifacts/runs/base-qwen25-15b`, `artifacts/runs/base-qwen25-3b`
-- **QLoRA 4-bit NF4 runs** (`seed = 1`, 3 epochs): `artifacts/runs/qwen25-15b-qlora-seed-1`, `artifacts/runs/qwen25-3b-qlora-seed-1`
+- **Untuned base baselines** (`n = 1,501` test examples): `artifacts/runs/base/base-qwen25-15b`, `artifacts/runs/base/base-qwen25-3b`
+- **QLoRA 4-bit NF4 runs** (`seed = 1`, 3 epochs): `artifacts/runs/qlora/qwen25-15b-qlora-seed-1`, `artifacts/runs/qlora/qwen25-3b-qlora-seed-1` (pilots in `artifacts/runs/qlora/pilot-qwen25-*-s1`)
 - **Fixed data split**: `artifacts/data/split_manifest.json` (`databricks/databricks-dolly-15k`, seed `2025`, `12,009 / 1,501 / 1,501`, SHA-256 `0ca4b57d6b39d03eec71aad582af5807cb22a54e8ba7ca91767614faed637a52`)
-- **Current report**: `docs/results.md` and `artifacts/reports/report.md`
+- **Current reports**: `docs/results.md`, `artifacts/reports/qlora/report.md` (QLoRA-only), and `artifacts/reports/report.md` (combined cross-method report)
+
+### Artifact & Folder Layout
+Keep all runs and reports organized by method so branches never collide:
+```text
+artifacts/
+├── data/                         # Fixed split_manifest.json + ATTRIBUTION.txt (DO NOT EDIT)
+├── registry/                     # Cross-method runs.json, metrics.json, results.csv
+├── runs/
+│   ├── base/                     # Untuned baselines (base-qwen25-15b, base-qwen25-3b)
+│   ├── qlora/                    # QLoRA pilots & seed runs
+│   ├── lora/                     # Standard LoRA pilots & seed runs
+│   ├── ia3/                      # IA3 pilots & seed runs
+│   └── adalora/                  # AdaLoRA pilots & seed runs
+└── reports/
+    ├── report.md                 # Combined cross-method comparison report
+    ├── qlora/                    # QLoRA standalone report, CSV/JSON, tables, figures
+    └── <method>/                 # Standalone report/figures per method (`--method <method>`)
+```
 
 ### Rules Everyone Must Follow
-1. **Never modify** `src/qlora_bench/data.py`, `src/qlora_bench/formatting.py`, `configs/prompt_template.txt`, `artifacts/data/split_manifest.json`, or any existing `artifacts/runs/*` folder.
+1. **Never modify** `src/qlora_bench/data.py`, `src/qlora_bench/formatting.py`, `configs/prompt_template.txt`, `artifacts/data/split_manifest.json`, or any existing `artifacts/runs/base/*` or `artifacts/runs/qlora/*` folder.
 2. **Keep experimental controls identical** unless noted in your method section:
    - Base models: `Qwen/Qwen2.5-1.5B` and `Qwen/Qwen2.5-3B` (base checkpoints, never Instruct)
    - Sequence length `512`, prompt/padding masked with `-100`, `epochs = 3`, `effective_batch_size = 16`, `seed = 1`
    - Evaluation: greedy decoding (`do_sample=False`, `batch_size=1`, `max_new_tokens=128`) on all `1,501` held-out test examples
 3. **Never train full runs blindly**: always run a `--max-steps 2` GPU pilot + `evaluate --limit 5` first.
-4. **Never commit weights/checkpoints**: `checkpoint/`, `trainer/`, `eval_progress.jsonl`, and `*.safetensors`/`*.pt` are ignored by `.gitignore`. Only commit code, configs, tests, and lightweight run metrics/predictions/reports.
+4. **Never commit weights/checkpoints**: `artifacts/runs/**/checkpoint/`, `artifacts/runs/**/trainer/`, `artifacts/runs/**/eval_progress.jsonl`, and `*.safetensors`/`*.bin`/`*.pt` are ignored by `.gitignore`. Only commit code, configs, tests, and lightweight run metrics/predictions/reports.
 5. **Don't fabricate or zero-fill missing fields**: unsupported fields for a method (like `rank` for IA³) stay `null`.
 
 ### Who Edits What (Overview)
 
 | Track | Branch | Primary Files Touched |
 |---|---|---|
-| **Shared Infra** (do first, 1 PR) | `feat/multi-method-core` | `configs/benchmark.yaml`, `config.py`, `model.py`, `train.py`, `evaluate.py`, `metrics.py`, `schemas/metrics.schema.json`, `cli.py`, `scripts/colab_entry.py`, `reporting.py`, `tests/` |
-| **LoRA** | `feat/lora` | `configs/benchmark.yaml` (`lora`), `model.py` (16-bit loader + `LoraConfig`), `train.py` (`enable_input_require_grads` / optimizer), `tests/test_trainable_parameters.py`, LoRA run artifacts |
-| **IA³** | `feat/ia3` | `configs/benchmark.yaml` (`ia3`), `model.py` (`IA3Config` + `ia3_` param guard), `metrics.py` (`null` rank/alpha), `tests/test_trainable_parameters.py`, IA³ run artifacts |
-| **AdaLoRA** | `feat/adalora` | `configs/benchmark.yaml` (`adalora`), `model.py` (`AdaLoraConfig` + `total_step`), `train.py` (`on_step_end` -> `update_and_allocate`), `tests/`, AdaLoRA run artifacts |
-| **Optional 4th Method** (DoRA / VeRA) | `feat/dora` or `feat/vera` | `configs/benchmark.yaml`, `model.py` (`use_dora=True` or `VeraConfig` + `vera_lambda_` guard), `tests/`, run artifacts |
+| **Shared Infra** (do first, 1 PR) | `feat/multi-method-core` | `configs/benchmark.yaml`, `config.py`, `model.py`, `train.py`, `evaluate.py`, `metrics.py`, `reporting.py`, `tests/` |
+| **LoRA** | `feat/lora` | `configs/benchmark.yaml` (`lora`), `model.py` (16-bit loader + `LoraConfig`), `train.py` (`enable_input_require_grads` / optimizer), `tests/test_trainable_parameters.py`, `artifacts/runs/lora/`, `artifacts/reports/lora/` |
+| **IA³** | `feat/ia3` | `configs/benchmark.yaml` (`ia3`), `model.py` (`IA3Config` + `ia3_` param guard), `metrics.py` (`null` rank/alpha), `tests/test_trainable_parameters.py`, `artifacts/runs/ia3/`, `artifacts/reports/ia3/` |
+| **AdaLoRA** | `feat/adalora` | `configs/benchmark.yaml` (`adalora`), `model.py` (`AdaLoraConfig` + `total_step`), `train.py` (`on_step_end` -> `update_and_allocate`), `tests/`, `artifacts/runs/adalora/`, `artifacts/reports/adalora/` |
+| **Optional 4th Method** (DoRA / VeRA) | `feat/dora` or `feat/vera` | `configs/benchmark.yaml`, `model.py` (`use_dora=True` or `VeraConfig` + `vera_lambda_` guard), `tests/`, `artifacts/runs/<method>/`, `artifacts/reports/<method>/` |
 
 > **Merge order matters:** Merge `feat/multi-method-core` into `master` **first**. Then the LoRA, IA³, AdaLoRA, and optional 4th-method owners branch off the updated `master` and work completely in parallel without merge conflicts.
 
@@ -40,7 +58,7 @@
 
 ## 1. Track 0 — Shared Multi-Method Core (Do First Before Parallel Method Work)
 
-One member should take this small refactor first so every method plugs into the same CLI, config, metrics schema, and report generator cleanly:
+One member should take this small refactor first so every method plugs into the same CLI, config, metrics schema, and report generator cleanly (`--method`, `resolve_run_dir`, nested `artifacts/runs/<method>/` discovery, `schemas/metrics.schema.json`, and `(model_id, method, seed)` deduplication in `reporting.py` are already wired on `master`):
 
 1. **`configs/benchmark.yaml`**:
    - Replace the top-level `qlora:`-only block with a `methods:` dictionary keyed by method (`qlora`, `lora`, `ia3`, `adalora`, ...), where each entry specifies `quantization` (`bits: 4` NF4 vs `bits: null` FP16) and adapter hyperparameters.
@@ -49,15 +67,12 @@ One member should take this small refactor first so every method plugs into the 
 3. **`src/qlora_bench/model.py`**:
    - Refactor `load_qlora_model(model_id, training=True)` into `load_peft_model(model_id, method='qlora', method_cfg=None, training=True, total_steps=None)` (keep `load_qlora_model` as a backward-compatible wrapper).
    - Accept an `allowed_param_substr` per method (`"lora_"` for QLoRA/LoRA/AdaLoRA/DoRA, `"ia3_"` for IA³, `"vera_lambda_"` for VeRA) in the trainable-parameter check on line 13.
-4. **`src/qlora_bench/metrics.py` & `schemas/metrics.schema.json`**:
-   - Pass `method` and `method_cfg` into `initial_metrics(...)` so `metrics.json` records the real `method`, `quantization`, and `adapter` fields instead of hardcoding QLoRA/NF4 (`L99-116`).
-   - Add optional `"method": {"type": "string"}` to `schemas/metrics.schema.json` (do **not** make it required, so the existing QLoRA `metrics.json` files continue passing `validate-metrics`).
-5. **`src/qlora_bench/cli.py` & `scripts/colab_entry.py`**:
-   - Add `--method` (default `qlora`) and `--config` (default `configs/benchmark.yaml`) to `init-run`, `train`, and `evaluate`, and forward `--method` in `colab_entry.py`.
-6. **`src/qlora_bench/reporting.py`** *(critical)*:
-   - Line 157 currently deduplicates completed runs using `key = (m['model']['id'], m['seed'])`. **Change this to `(m['model']['id'], m.get('method', 'qlora'), m['seed'])`**, otherwise any new method with `seed=1` will be ignored as a duplicate of QLoRA!
-   - Add `method` to `results.csv`, group `summary_aggregates.csv` by `(model_id, method)`, and update plot legends/comparison tables in `report.md` so all methods appear side by side.
-   - Add a multi-method test in `tests/test_reporting.py`.
+4. **`src/qlora_bench/metrics.py` & `src/qlora_bench/train.py` & `src/qlora_bench/evaluate.py`**:
+   - Pass `method` and `method_cfg` into `initial_metrics(...)` so `metrics.json` records the real `quantization` and `adapter` fields instead of the QLoRA defaults (`L106-123`).
+   - Pass `method` to `load_peft_model(...)` inside `train.py` and `evaluate.py`.
+5. **`src/qlora_bench/reporting.py`**:
+   - Update `_generate_plots` and cross-method tables in `report.md` so multiple methods (`qlora`, `lora`, `ia3`, `adalora`, ...) plot distinct series/legends side by side in the combined `artifacts/reports/report.md` (`artifacts/reports/<method>/` already emits standalone per-method reports).
+   - Add a multi-method plot/table test in `tests/test_reporting.py`.
 
 ---
 
@@ -221,17 +236,18 @@ Run these steps for **your** method before opening a PR into `master`:
 3. **Run 2-step GPU pilot + 5-example eval smoke on Colab (with Drive mounted):**
    ```sh
    python3 -m qlora_bench.cli train --method <method> --model Qwen/Qwen2.5-1.5B --seed 1 --run-id pilot-qwen25-15b-<method>-s1 --max-steps 2 --data-dir /content/drive/MyDrive/qlora-bench-artifacts/data --output-root /content/drive/MyDrive/qlora-bench-artifacts/runs
-   python3 -m qlora_bench.cli evaluate --method <method> --model Qwen/Qwen2.5-1.5B --run-id pilot-qwen25-15b-<method>-s1 --adapter /content/drive/MyDrive/qlora-bench-artifacts/runs/pilot-qwen25-15b-<method>-s1/checkpoint --limit 5 --split-path /content/drive/MyDrive/qlora-bench-artifacts/data/split_manifest.json --output-root /content/drive/MyDrive/qlora-bench-artifacts/runs
+   python3 -m qlora_bench.cli evaluate --method <method> --model Qwen/Qwen2.5-1.5B --run-id pilot-qwen25-15b-<method>-s1 --adapter /content/drive/MyDrive/qlora-bench-artifacts/runs/<method>/pilot-qwen25-15b-<method>-s1/checkpoint --limit 5 --split-path /content/drive/MyDrive/qlora-bench-artifacts/data/split_manifest.json --output-root /content/drive/MyDrive/qlora-bench-artifacts/runs
    ```
    Verify loss decreases/logs cleanly, `eval_metrics.json` writes, and `validate-metrics` says `valid`.
 4. **Run full 3-epoch training + full `n = 1,501` test evaluation** for both `Qwen/Qwen2.5-1.5B` and `Qwen/Qwen2.5-3B` (save checkpoints to Google Drive; stop Colab VM when finished).
-5. **Sync lightweight outputs locally** (`config.json`, `metrics.json`, `eval_metrics.json`, `train_log.jsonl`, `predictions.jsonl`, `artifact_manifest.json`) into `artifacts/runs/<run-id>/` (never commit `checkpoint/`, `trainer/`, or `eval_progress.jsonl`).
+5. **Sync lightweight outputs locally** (`config.json`, `metrics.json`, `eval_metrics.json`, `train_log.jsonl`, `predictions.jsonl`, `artifact_manifest.json`) into `artifacts/runs/<method>/<run-id>/` (never commit `checkpoint/`, `trainer/`, or `eval_progress.jsonl`).
 6. **Validate & regenerate reports:**
    ```sh
-   PYTHONPATH=src python3 -m qlora_bench.cli validate-metrics artifacts/runs/qwen25-15b-<method>-seed-1/metrics.json
-   PYTHONPATH=src python3 -m qlora_bench.cli validate-metrics artifacts/runs/qwen25-3b-<method>-seed-1/metrics.json
-   PYTHONPATH=src python3 -m qlora_bench.cli report
+   PYTHONPATH=src python3 -m qlora_bench.cli validate-metrics artifacts/runs/<method>/qwen25-15b-<method>-seed-1/metrics.json
+   PYTHONPATH=src python3 -m qlora_bench.cli validate-metrics artifacts/runs/<method>/qwen25-3b-<method>-seed-1/metrics.json
+   PYTHONPATH=src python3 -m qlora_bench.cli report --method <method>   # updates artifacts/reports/<method>/
+   PYTHONPATH=src python3 -m qlora_bench.cli report                     # updates registry + combined artifacts/reports/ + all per-method reports
    PYTHONPATH=src python3 -m unittest discover -s tests -v
    git diff --check
    ```
-7. **Update `docs/results.md`** with your method's verified rows from `artifacts/reports/report.md`, commit, push your branch, and open a PR into `master`.
+7. **Update `docs/results.md`** with your method's verified rows from `artifacts/reports/<method>/report.md`, commit, push your branch, and open a PR into `master`.
