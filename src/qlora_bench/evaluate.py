@@ -1,6 +1,7 @@
 import json
 import math
 import time
+from contextlib import nullcontext
 from pathlib import Path
 
 from .formatting import format_example, tokenize_example
@@ -45,6 +46,11 @@ def evaluate(
     from rouge_score import rouge_scorer
     from transformers import AutoTokenizer
 
+    def inference_autocast():
+        if torch.cuda.is_available():
+            return torch.autocast(device_type='cuda', dtype=torch.float16)
+        return nullcontext()
+
     manifest = json.loads(Path(split_path).read_text())
     full_ds = load_dataset('databricks/databricks-dolly-15k', split='train')
     ds = full_ds.select(manifest['split_indices']['test'])
@@ -65,7 +71,7 @@ def evaluate(
     for idx in val_indices:
         w_prompt, _ = format_example(full_ds[int(idx)])
         w_inp = tokenizer(w_prompt, return_tensors='pt').to(model.device)
-        with torch.inference_mode():
+        with torch.inference_mode(), inference_autocast():
             model.generate(**w_inp, max_new_tokens=16, do_sample=False, pad_token_id=tokenizer.eos_token_id)
     if torch.cuda.is_available():
         torch.cuda.synchronize()
@@ -109,7 +115,7 @@ def evaluate(
                 torch.cuda.synchronize()
             start = time.perf_counter()
             streamer = _TTFTStreamer(torch, start)
-            with torch.inference_mode():
+            with torch.inference_mode(), inference_autocast():
                 ids = model.generate(
                     **inp,
                     max_new_tokens=128,
@@ -127,7 +133,7 @@ def evaluate(
             tok = tokenize_example(ex, tokenizer, 512)
             labels = torch.tensor([tok['labels']], device=model.device)
             inputs = torch.tensor([tok['input_ids']], device=model.device)
-            with torch.inference_mode():
+            with torch.inference_mode(), inference_autocast():
                 out_loss = model(input_ids=inputs, attention_mask=torch.ones_like(inputs), labels=labels)
             n = tok['response_tokens_retained']
             ex_loss_sum = out_loss.loss.float().item() * n
