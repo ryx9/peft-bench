@@ -90,10 +90,12 @@ def resolve_run_dir(output_root, run_id, method='qlora'):
 
 def initial_metrics(run_id, model_id, seed, split_manifest=None, phase='benchmark', method='qlora'):
     now = utcnow()
+    method = (method or 'qlora').lower()
+    is_ia3 = method == 'ia3'
     return {
         'schema_version': '1.0',
         'run_id': run_id,
-        'method': (method or 'qlora').lower(),
+        'method': method,
         'phase': phase,
         'status': 'pending',
         'model': {'id': model_id, 'revision': None, 'parameters': None},
@@ -107,17 +109,18 @@ def initial_metrics(run_id, model_id, seed, split_manifest=None, phase='benchmar
         },
         'seed': seed,
         'quantization': {
-            'method': 'QLoRA',
+            'method': 'IA3' if is_ia3 else 'QLoRA',
             'bits': 4,
             'quant_type': 'nf4',
             'double_quant': True,
             'compute_dtype': 'float16',
         },
         'adapter': {
-            'rank': 8,
-            'alpha': 16,
-            'dropout': 0.05,
-            'target_modules': ['q_proj', 'k_proj', 'v_proj', 'o_proj'],
+            'rank': None if is_ia3 else 8,
+            'alpha': None if is_ia3 else 16,
+            'dropout': None if is_ia3 else 0.05,
+            'target_modules': ['k_proj', 'v_proj', 'down_proj'] if is_ia3 else ['q_proj', 'k_proj', 'v_proj', 'o_proj'],
+            **({'feedforward_modules': ['down_proj']} if is_ia3 else {}),
             'trainable_parameters': None,
             'trainable_percentage': None,
             'adapter_size_mb': None,
@@ -131,7 +134,7 @@ def initial_metrics(run_id, model_id, seed, split_manifest=None, phase='benchmar
             'gradient_accumulation_steps': 16,
             'effective_batch_size': 16,
             'optimizer': 'paged_adamw_8bit',
-            'learning_rate': 0.0002,
+            'learning_rate': 0.001 if is_ia3 else 0.0002,
             'training_time_seconds': None,
             'tokens_per_second': None,
             'peak_vram_allocated_mb': None,

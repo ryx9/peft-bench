@@ -791,6 +791,7 @@ def build_report(
         '- **Dataset & Split**: `databricks/databricks-dolly-15k` (CC BY-SA 3.0), shuffled with fixed seed `2025` into 80% train / 10% validation / 10% test (`12,009 / 1,501 / 1,501` examples). Split manifest hashes are verified across runs.',
         '- **Prompt & Masking**: Single template (`configs/prompt_template.txt`) including context only when present; max sequence length 512 tokens; prompt and padding tokens masked with `-100` so SFT loss and validation loss are computed on response tokens only.',
         '- **QLoRA Configuration**: 4-bit NF4 (`bitsandbytes`), double quantization enabled, FP16 compute dtype, LoRA rank `r=8`, `alpha=16`, `dropout=0.05`, target modules `["q_proj", "k_proj", "v_proj", "o_proj"]`, gradient checkpointing enabled, microbatch size 1, gradient accumulation 16 (effective batch 16), 3 epochs, `paged_adamw_8bit`, learning rate `2e-4`.',
+        '- **IA3 Configuration**: 4-bit NF4 (`bitsandbytes`), double quantization enabled, FP16 compute dtype, target modules `["k_proj", "v_proj", "down_proj"]`, feed-forward module `["down_proj"]`, gradient checkpointing enabled, microbatch size 1, gradient accumulation 16 (effective batch 16), 3 epochs, `paged_adamw_8bit`, learning rate `1e-3`.',
         '- **Evaluation Protocol**: Greedy decoding (`do_sample=False`, `batch_size=1`, `max_new_tokens=128`) on all 1,501 held-out test examples, evaluated with English BERTScore, ROUGE-1/2/L, response-only test loss, perplexity, latency, TTFT, and generation tokens/s. Each adapter is compared against its own untuned base checkpoint (`Δ = Adapter − Base`).',
         '',
         '## 4. Execution Environment',
@@ -979,7 +980,7 @@ def build_report(
         f"- **Tables & Registry**: `artifacts/registry/runs.json`, `artifacts/registry/metrics.json`, `artifacts/registry/results.csv`, `{rep_dir / 'results.json'}`, `{rep_dir / 'results.csv'}`, `{tables_dir / 'summary_aggregates.csv'}`",
     ]
 
-    (rep_dir / 'report.md').write_text('\n'.join(lines) + '\n')
+    (rep_dir / 'report.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
 
     if _emit_per_method and not method_filter:
         for m_name in methods_present:

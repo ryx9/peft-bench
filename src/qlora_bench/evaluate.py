@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .formatting import format_example, tokenize_example
 from .metrics import atomic_json, resolve_run_dir, utcnow, write_artifact_manifest
-from .model import load_qlora_model
+from .model import load_peft_model
 
 
 class _TTFTStreamer:
@@ -51,8 +51,10 @@ def evaluate(
     if limit:
         ds = ds.select(range(min(limit, len(ds))))
 
+    resolved_method = (method or ('base' if (not adapter_path and run_id.startswith('base')) else 'qlora')).lower()
+    model_method = resolved_method if resolved_method in ('qlora', 'ia3') else 'qlora'
     tokenizer = AutoTokenizer.from_pretrained(model_id)
-    model = load_qlora_model(model_id, training=False)
+    model = load_peft_model(model_id, method=model_method, training=False)
     if adapter_path:
         from peft import PeftModel
         model = PeftModel.from_pretrained(model, adapter_path)
@@ -76,7 +78,6 @@ def evaluate(
     loss_sum = 0.0
     response_token_count = 0
 
-    resolved_method = (method or ('base' if (not adapter_path and run_id.startswith('base')) else 'qlora')).lower()
     out = resolve_run_dir(output_root, run_id, method=resolved_method)
     out.mkdir(parents=True, exist_ok=True)
     pred_path = out / 'predictions.jsonl'

@@ -8,6 +8,16 @@ from qlora_bench.reporting import aggregate, build_report, validate_metrics
 
 
 class TestReporting(unittest.TestCase):
+    def test_ia3_metrics_keep_unsupported_lora_fields_null(self):
+        metrics = initial_metrics('qwen25-15b-ia3-seed-1', 'Qwen/Qwen2.5-1.5B', 1, method='ia3')
+        self.assertEqual(metrics['quantization']['method'], 'IA3')
+        self.assertEqual(metrics['quantization']['quant_type'], 'nf4')
+        self.assertIsNone(metrics['adapter']['rank'])
+        self.assertIsNone(metrics['adapter']['alpha'])
+        self.assertIsNone(metrics['adapter']['dropout'])
+        self.assertEqual(metrics['adapter']['feedforward_modules'], ['down_proj'])
+        self.assertEqual(metrics['training']['learning_rate'], 0.001)
+
     def test_schema_validation_and_missing_runs_reporting(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

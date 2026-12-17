@@ -1,6 +1,6 @@
-# QLoRA benchmark
+# PEFT benchmark: QLoRA and IA3
 
-Reproducible QLoRA-only SFT benchmark for Qwen2.5-1.5B and Qwen2.5-3B on Dolly 15K. The experiment uses 4-bit NF4, double quantization, FP16 compute, rank 8, alpha 16, dropout 0.05, q/k/v/o projections, seed 1 per model (narrowed from 3 seeds per model by project owner directive), and a fixed 80/10/10 split. Data is CC BY-SA 3.0; see `artifacts/data/ATTRIBUTION.txt` and the dataset card before redistribution.
+Reproducible QLoRA and IA3 SFT benchmarks for Qwen2.5-1.5B and Qwen2.5-3B on Dolly 15K. QLoRA uses 4-bit NF4, double quantization, FP16 compute, rank 8, alpha 16, dropout 0.05, and q/k/v/o projections. IA3 uses the same quantization and dataset controls, with `k_proj`, `v_proj`, and `down_proj` targets. Both use seed 1 per model and the fixed 80/10/10 split. Data is CC BY-SA 3.0; see `artifacts/data/ATTRIBUTION.txt` and the dataset card before redistribution.
 
 ## Setup
 
@@ -34,6 +34,10 @@ qlora-bench init-run --model Qwen/Qwen2.5-1.5B --seed 1 --run-id qwen25-15b-s1-a
 Run IDs are immutable and existing directories are never overwritten. Retries need a new attempt suffix and registry entry. `qlora-bench train --model MODEL --seed SEED --run-id RUN_ID` is available inside a GPU runtime. `qlora-bench evaluate --model MODEL --run-id RUN_ID --adapter PATH` evaluates the held-out split. Use `qlora-bench aggregate` and `qlora-bench report` to create derived outputs. `qlora-bench validate-metrics PATH` validates a run record.
 
 Colab's `run` command creates and releases a fresh VM; it is not a durable job scheduler. Keep records and checkpoints in persistent storage (Google Drive), and verify retrieved `metrics.json`, `eval_metrics.json`, and checkpoints. Disconnected or partial runs remain incomplete until explicitly resumed and finished. The installed CLI version used was `0.8.1`.
+
+## Kaggle IA3 notebook
+
+Open [`notebooks/ia3_kaggle.ipynb`](notebooks/ia3_kaggle.ipynb) in Kaggle with GPU and Internet enabled. The notebook runs the repository CLI against the fixed split, starting with the required two-step training and five-example evaluation pilot. Push the IA3 code to a GitHub branch first, then set `REPO_REF` in the notebook to that branch; Kaggle cannot read uncommitted local changes. After the pilot succeeds, enable full runs. Run one model per Kaggle session, then download `/kaggle/working/ia3-artifacts/ia3-results.zip` before the session ends.
 
 ## Reproduction and artifacts
 
