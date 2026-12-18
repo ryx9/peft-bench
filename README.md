@@ -16,7 +16,7 @@ Data preparation downloads Dolly and writes the deterministic 80/10/10 split man
 
 ## Google Colab
 
-Mount Google Drive, clone this branch, install `requirements.txt`, and set `ADALORA_ARTIFACT_DIR` to a directory on Drive. The launcher stores Hugging Face caches, the split manifest, run logs, resumable Trainer checkpoints, and final adapters there.
+Mount Google Drive, clone this branch, install `requirements.txt`, and set `ADALORA_ARTIFACT_DIR` to a directory on Drive. The launcher stores the dataset cache, split manifest, run logs, resumable Trainer checkpoints, and final adapters there. Large model weights are cached on Colab's local disk to avoid corruption on Drive-mounted model caches; they must be downloaded again after a fresh runtime starts.
 
 ```sh
 python scripts/colab_entry.py --mode smoke --model Qwen/Qwen2.5-1.5B --run-id smoke-15b

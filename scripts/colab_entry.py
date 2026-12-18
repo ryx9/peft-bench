@@ -9,6 +9,18 @@ import sys
 from pathlib import Path
 
 
+def _configure_huggingface_caches(artifact_dir):
+    hub_cache = Path(
+        os.environ.get('ADALORA_HF_HUB_CACHE', '/content/adalora-hf-cache')
+    ).expanduser()
+    dataset_cache = artifact_dir / 'hf-cache' / 'datasets'
+    (hub_cache / 'hub').mkdir(parents=True, exist_ok=True)
+    dataset_cache.mkdir(parents=True, exist_ok=True)
+    os.environ['HF_HOME'] = str(hub_cache)
+    os.environ['HF_HUB_CACHE'] = str(hub_cache / 'hub')
+    os.environ['HF_DATASETS_CACHE'] = str(dataset_cache)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--mode', choices=['smoke', 'train', 'evaluate'], required=True)
@@ -30,10 +42,7 @@ def main():
     if str(artifact_dir).startswith('/content/drive/') and not Path('/content/drive/MyDrive').is_dir():
         raise SystemExit('Mount Google Drive before starting; the configured artifact path is not on mounted Drive.')
     artifact_dir.mkdir(parents=True, exist_ok=True)
-    hf_cache = artifact_dir / 'hf-cache'
-    os.environ['HF_HOME'] = str(hf_cache)
-    os.environ['HF_HUB_CACHE'] = str(hf_cache / 'hub')
-    os.environ['HF_DATASETS_CACHE'] = str(hf_cache / 'datasets')
+    _configure_huggingface_caches(artifact_dir)
 
     repo_root = Path(__file__).resolve().parents[1]
     if not (repo_root / 'pyproject.toml').exists():

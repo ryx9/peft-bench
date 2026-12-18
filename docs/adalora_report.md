@@ -12,7 +12,7 @@ This branch runs AdaLoRA only. The base model is frozen and loaded in 4-bit NF4 
 | `src/adalora_bench/train.py` | Loads and tokenizes Dolly, masks prompt/padding loss, trains with the configured schedule, updates AdaLoRA allocation after optimizer steps, and saves resumable checkpoints. |
 | `src/adalora_bench/evaluate.py` | Loads the adapter and evaluates held-out examples with greedy generation, BERTScore, ROUGE, response-only loss, and inference timing. |
 | `src/adalora_bench/reporting.py` | Validates run metrics and writes aggregate JSON/CSV, plots, and a Markdown benchmark report. |
-| `scripts/colab_entry.py` | Enforces persistent artifact storage, places Hugging Face caches and run outputs on Drive, prepares the dataset if needed, and automatically resumes a complete checkpoint. |
+| `scripts/colab_entry.py` | Enforces persistent artifact storage, caches model weights on local Colab disk and dataset data/run outputs on Drive, prepares the dataset if needed, and automatically resumes a complete checkpoint. |
 
 AdaLoRA starts at rank 12 and targets an average rank of 8 on `q_proj`, `k_proj`, `v_proj`, and `o_proj`. Its allocation settings are `beta1=0.85`, `beta2=0.85`, `tinit=200`, `tfinal=1000`, and `deltaT=10`. The full training schedule is three epochs, microbatch 1, gradient accumulation 16, learning rate `2e-4`, paged AdamW 8-bit, and sequence length 512. The checked-in split gives 2,253 planned optimizer steps. A two-step pilot still passes this full schedule to AdaLoRA; it verifies wiring, not meaningful rank pruning.
 
@@ -35,7 +35,7 @@ At each save point the Trainer stores the adapter, optimizer, scheduler, RNG, an
    pip install -r requirements.txt
    ```
 
-3. Point all run data and model/dataset caches at persistent Drive storage:
+3. Point benchmark artifacts at persistent Drive storage:
 
    ```python
    import os
@@ -43,6 +43,8 @@ At each save point the Trainer stores the adapter, optimizer, scheduler, RNG, an
    ```
 
 The launcher creates that directory if necessary. On the first run, it downloads and prepares `databricks/databricks-dolly-15k`, then stores the fixed split manifest under Drive. It requires a CUDA GPU and refuses to train with an unset artifact directory.
+
+The launcher keeps large Hugging Face model weights in `/content/adalora-hf-cache` on Colab's local disk, while the prepared dataset cache and all benchmark artifacts remain on Drive. This avoids repeatedly reading/writing large model files through Drive's mounted filesystem. A fresh Colab runtime will need to download the model weights again; the final adapter and resumable training checkpoints remain on Drive. Set `ADALORA_HF_HUB_CACHE` before launching only if a different local cache path is needed.
 
 ## Smoke test, pilot, and full runs
 
