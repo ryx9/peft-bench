@@ -8,6 +8,17 @@ from .metrics import atomic_json, resolve_run_dir, utcnow, write_artifact_manife
 from .model import load_adalora_model
 
 
+def _forward_model_for_loss(model, adapter_loaded):
+    if not adapter_loaded:
+        return model
+
+    tuner = getattr(model, 'base_model', None)
+    forward_model = getattr(tuner, 'model', None)
+    if forward_model is None:
+        raise RuntimeError('Loaded AdaLoRA adapter does not expose its underlying model for evaluation loss')
+    return forward_model
+
+
 class _TTFTStreamer:
     """Minimal HuggingFace generate streamer that captures time-to-first-token."""
 
@@ -61,6 +72,7 @@ def evaluate(
     if adapter_path:
         from peft import PeftModel
         model = PeftModel.from_pretrained(model, adapter_path)
+    loss_model = _forward_model_for_loss(model, adapter_loaded=bool(adapter_path))
     model.eval()
 
     # Warm up CUDA kernels on held-out validation examples (never test) before timing.
@@ -131,7 +143,7 @@ def evaluate(
             labels = torch.tensor([tok['labels']], device=model.device)
             inputs = torch.tensor([tok['input_ids']], device=model.device)
             with torch.inference_mode():
-                out_loss = model(input_ids=inputs, attention_mask=torch.ones_like(inputs), labels=labels)
+                out_loss = loss_model(input_ids=inputs, attention_mask=torch.ones_like(inputs), labels=labels)
             n = tok['response_tokens_retained']
             ex_loss_sum = out_loss.loss.float().item() * n
 
