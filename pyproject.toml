@@ -3,9 +3,9 @@ requires = ["setuptools==75.8.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "qlora-bench"
+name = "adalora-bench"
 version = "0.1.0"
-description = "Reproducible QLoRA and AdaLoRA benchmark for Qwen2.5 and Dolly 15K"
+description = "Reproducible AdaLoRA benchmark for Qwen2.5 and Dolly 15K"
 requires-python = ">=3.10,<3.14"
 dependencies = ["PyYAML==6.0.2", "jsonschema==4.23.0"]
 
@@ -14,7 +14,7 @@ train = ["torch==2.14.1", "transformers==5.24.1", "peft==0.22.0", "trl==1.20.0",
 report = ["matplotlib==3.10.0"]
 
 [project.scripts]
-qlora-bench = "qlora_bench.cli:main"
+adalora-bench = "adalora_bench.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

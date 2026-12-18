@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run QLoRA or AdaLoRA from a cloned checkout with persistent Colab artifacts."""
+"""Run AdaLoRA from a cloned checkout with persistent Colab artifacts."""
 import argparse
 import json
 import os
@@ -15,9 +15,8 @@ def main():
     parser.add_argument('--model', required=True)
     parser.add_argument('--seed', type=int, default=1)
     parser.add_argument('--run-id', required=True)
-    parser.add_argument('--method', choices=['qlora', 'adalora'], default='qlora')
-    parser.add_argument('--repo', default=os.environ.get('QLORA_REPO_URL'))
-    parser.add_argument('--artifact-dir', default=os.environ.get('QLORA_ARTIFACT_DIR'))
+    parser.add_argument('--repo', default=os.environ.get('ADALORA_REPO_URL'))
+    parser.add_argument('--artifact-dir', default=os.environ.get('ADALORA_ARTIFACT_DIR'))
     parser.add_argument('--max-steps', type=int)
     parser.add_argument('--limit', type=int)
     parser.add_argument('--adapter')
@@ -25,7 +24,7 @@ def main():
     args = parser.parse_args()
 
     if not args.artifact_dir:
-        raise SystemExit('Set QLORA_ARTIFACT_DIR to persistent storage; refusing ephemeral-only training.')
+        raise SystemExit('Set ADALORA_ARTIFACT_DIR to persistent storage; refusing ephemeral-only training.')
 
     artifact_dir = Path(args.artifact_dir).expanduser().resolve()
     if str(artifact_dir).startswith('/content/drive/') and not Path('/content/drive/MyDrive').is_dir():
@@ -39,8 +38,8 @@ def main():
     repo_root = Path(__file__).resolve().parents[1]
     if not (repo_root / 'pyproject.toml').exists():
         if not args.repo:
-            raise SystemExit('Run this script from a cloned repository or set QLORA_REPO_URL.')
-        repo_root = Path('/content/qlora-bench')
+            raise SystemExit('Run this script from a cloned repository or set ADALORA_REPO_URL.')
+        repo_root = Path('/content/adalora-bench')
         if not repo_root.exists():
             subprocess.check_call(['git', 'clone', '--depth', '1', args.repo, str(repo_root)])
     os.chdir(repo_root)
@@ -63,14 +62,14 @@ def main():
     runs_dir.mkdir(parents=True, exist_ok=True)
     if not (data_dir / 'split_manifest.json').exists():
         subprocess.check_call([
-            sys.executable, '-m', 'qlora_bench.cli', 'prepare-data', '--output', str(data_dir),
+            sys.executable, '-m', 'adalora_bench.cli', 'prepare-data', '--output', str(data_dir),
         ])
 
-    from qlora_bench.config import load_config
+    from adalora_bench.config import load_config
 
     config_path = str(repo_root / 'configs' / 'benchmark.yaml')
     config = load_config(config_path)
-    method_cfg = config[args.method]
+    method_cfg = config['adalora']
     manifest = json.loads((data_dir / 'split_manifest.json').read_text())
     examples_per_update = config['training']['micro_batch_size'] * config['training']['gradient_accumulation_steps']
     total_steps = (
@@ -78,26 +77,24 @@ def main():
     ) * config['training']['epochs']
     if args.mode == 'smoke':
         subprocess.check_call([
-            sys.executable, '-m', 'qlora_bench.cli', 'validate-config', '--config', config_path,
+            sys.executable, '-m', 'adalora_bench.cli', 'validate-config', '--config', config_path,
         ])
-        from qlora_bench.model import load_peft_model
+        from adalora_bench.model import load_adalora_model
 
-        model = load_peft_model(
+        model = load_adalora_model(
             args.model,
-            method=args.method,
             method_cfg=method_cfg,
             training=True,
             total_steps=total_steps,
         )
-        print(f'{args.method} model load and adapter check succeeded')
+        print('AdaLoRA model load and adapter check succeeded')
         del model
     elif args.mode == 'train':
         cmd = [
-            sys.executable, '-m', 'qlora_bench.cli', 'train',
+            sys.executable, '-m', 'adalora_bench.cli', 'train',
             '--model', args.model,
             '--seed', str(args.seed),
             '--run-id', args.run_id,
-            '--method', args.method,
             '--data-dir', str(data_dir),
             '--output-root', str(runs_dir),
             '--config', config_path,
@@ -105,16 +102,16 @@ def main():
         if args.max_steps is not None:
             cmd.extend(['--max-steps', str(args.max_steps)])
 
-        run_dir = runs_dir / args.method / args.run_id
+        run_dir = runs_dir / 'adalora' / args.run_id
         checkpoint_dir = run_dir / 'trainer'
-        from qlora_bench.train import _latest_trainer_checkpoint
+        from adalora_bench.train import _latest_trainer_checkpoint
 
-        latest_checkpoint = _latest_trainer_checkpoint(checkpoint_dir, args.method)
+        latest_checkpoint = _latest_trainer_checkpoint(checkpoint_dir)
         if args.resume and latest_checkpoint is None:
             raise SystemExit(f'--resume was requested but no Trainer checkpoint exists under {checkpoint_dir}.')
         if latest_checkpoint:
             cmd.append('--resume')
-            print(f'Resuming {args.method} from checkpoint: {latest_checkpoint}')
+            print(f'Resuming AdaLoRA from checkpoint: {latest_checkpoint}')
         elif run_dir.exists() and (run_dir / 'metrics.json').exists():
             existing_metrics = json.loads((run_dir / 'metrics.json').read_text())
             if existing_metrics.get('status') != 'pending':
@@ -125,17 +122,16 @@ def main():
         subprocess.check_call(cmd)
     elif args.mode == 'evaluate':
         cmd = [
-            sys.executable, '-m', 'qlora_bench.cli', 'evaluate',
+            sys.executable, '-m', 'adalora_bench.cli', 'evaluate',
             '--model', args.model,
             '--run-id', args.run_id,
-            '--method', args.method,
             '--split-path', str(data_dir / 'split_manifest.json'),
             '--output-root', str(runs_dir),
             '--config', config_path,
         ]
         adapter = args.adapter
         if adapter is None and not args.run_id.startswith('base'):
-            adapter = str(runs_dir / args.method / args.run_id / 'checkpoint')
+            adapter = str(runs_dir / 'adalora' / args.run_id / 'checkpoint')
         if adapter:
             if not Path(adapter).exists():
                 raise SystemExit(f'Adapter checkpoint does not exist: {adapter}')

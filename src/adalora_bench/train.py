@@ -10,7 +10,7 @@ from importlib import metadata as package_metadata
 from pathlib import Path
 
 from .metrics import atomic_json, initial_metrics, resolve_run_dir, utcnow, write_artifact_manifest
-from .model import load_peft_model
+from .model import load_adalora_model
 
 
 def _resolve_model_revision(model, model_id):
@@ -45,14 +45,10 @@ def _update_adalora_after_optimizer_step(model, global_step):
     update_and_allocate(global_step)
 
 
-def _latest_trainer_checkpoint(trainer_dir, method):
+def _latest_trainer_checkpoint(trainer_dir):
     trainer_dir = Path(trainer_dir)
     if not trainer_dir.is_dir():
         return None
-    if method != 'adalora':
-        from transformers.trainer_utils import get_last_checkpoint
-
-        return get_last_checkpoint(str(trainer_dir))
 
     required = (
         'trainer_state.json',
@@ -139,7 +135,6 @@ def run_train(
     output_root='artifacts/runs',
     max_steps=None,
     resume=False,
-    method='qlora',
     config_path='configs/benchmark.yaml',
 ):
     import torch
@@ -153,13 +148,8 @@ def run_train(
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
 
-    method = (method or 'qlora').lower()
-    if method not in {'qlora', 'adalora'}:
-        raise ValueError(f'Unsupported PEFT method: {method}')
     cfg = load_config(config_path)
-    method_cfg = cfg.get(method)
-    if method_cfg is None:
-        raise ValueError(f'Method {method!r} is not configured in {config_path}')
+    method_cfg = cfg['adalora']
     training_cfg = cfg['training']
     manifest_path = Path(data_dir) / 'split_manifest.json'
     if not manifest_path.exists():
@@ -169,10 +159,10 @@ def run_train(
     examples_per_update = training_cfg['micro_batch_size'] * training_cfg['gradient_accumulation_steps']
     planned_steps = math.ceil(len(parts['train']) / examples_per_update) * training_cfg['epochs']
 
-    root = resolve_run_dir(output_root, run_id, method=method)
+    root = resolve_run_dir(output_root, run_id, method='adalora')
     metrics_path = root / 'metrics.json'
     trainer_dir = root / 'trainer'
-    resume_checkpoint = _latest_trainer_checkpoint(trainer_dir, method)
+    resume_checkpoint = _latest_trainer_checkpoint(trainer_dir)
     prior_seconds = 0.0
     if root.exists():
         if resume:
@@ -196,13 +186,12 @@ def run_train(
             model_id,
             seed,
             phase='pilot' if max_steps else 'benchmark',
-            method=method,
             method_cfg=method_cfg,
             total_steps=planned_steps,
         )
         atomic_json(root / 'config.json', {
             'model_id': model_id,
-            'method': method,
+            'method': 'adalora',
             'seed': seed,
             'max_steps': max_steps,
             'total_steps': planned_steps,
@@ -259,9 +248,8 @@ def run_train(
                 for k in ('train', 'validation', 'test')
             }
 
-            model = load_peft_model(
+            model = load_adalora_model(
                 model_id,
-                method=method,
                 method_cfg=method_cfg,
                 training=True,
                 total_steps=planned_steps,
@@ -323,7 +311,7 @@ def run_train(
                     self.allocator_state_checked = False
 
                 def on_step_begin(self, args, state, control, model=None, **kwargs):
-                    if method != 'adalora' or self.allocator_state_checked:
+                    if self.allocator_state_checked:
                         return
                     self.allocator_state_checked = True
                     if state.global_step == 0:
@@ -336,14 +324,11 @@ def run_train(
                     _restore_adalora_allocator_state(model, state_path)
 
                 def on_optimizer_step(self, args, state, control, model=None, **kwargs):
-                    if method != 'adalora':
-                        return
                     _update_adalora_after_optimizer_step(model, state.global_step + 1)
 
                 def on_save(self, args, state, control, model=None, **kwargs):
-                    if method == 'adalora':
-                        checkpoint_dir = Path(args.output_dir) / f'checkpoint-{state.global_step}'
-                        _save_adalora_allocator_state(model, checkpoint_dir)
+                    checkpoint_dir = Path(args.output_dir) / f'checkpoint-{state.global_step}'
+                    _save_adalora_allocator_state(model, checkpoint_dir)
 
                 def on_log(self, args, state, control, logs=None, **kwargs):
                     item = {'step': state.global_step, 'time_utc': utcnow(), **(logs or {})}
@@ -359,21 +344,17 @@ def run_train(
                     m['timestamps']['last_updated_at'] = utcnow()
                     atomic_json(root / 'metrics.json', m)
 
-            trainer_class = Trainer
-            if method == 'adalora':
-                class AdaLoRATrainer(Trainer):
-                    def _save_checkpoint(self, model, trial):
-                        peft_config = self.model.peft_config['default']
-                        rank_pattern = peft_config.rank_pattern
-                        peft_config.rank_pattern = None
-                        try:
-                            super()._save_checkpoint(model, trial)
-                        finally:
-                            peft_config.rank_pattern = rank_pattern
+            class AdaLoRATrainer(Trainer):
+                def _save_checkpoint(self, model, trial):
+                    peft_config = self.model.peft_config['default']
+                    rank_pattern = peft_config.rank_pattern
+                    peft_config.rank_pattern = None
+                    try:
+                        super()._save_checkpoint(model, trial)
+                    finally:
+                        peft_config.rank_pattern = rank_pattern
 
-                trainer_class = AdaLoRATrainer
-
-            trainer = trainer_class(
+            trainer = AdaLoRATrainer(
                 model=model,
                 args=args,
                 train_dataset=tokenized['train'],

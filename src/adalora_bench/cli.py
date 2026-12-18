@@ -8,7 +8,7 @@ from .metrics import atomic_json, initial_metrics, resolve_run_dir, upsert_regis
 
 
 def main():
-    p = argparse.ArgumentParser(prog='qlora-bench')
+    p = argparse.ArgumentParser(prog='adalora-bench')
     sub = p.add_subparsers(dest='cmd', required=True)
 
     c = sub.add_parser('validate-config')
@@ -22,7 +22,6 @@ def main():
     r.add_argument('--model', required=True)
     r.add_argument('--seed', required=True, type=int)
     r.add_argument('--run-id', required=True)
-    r.add_argument('--method', default='qlora')
     r.add_argument('--output-root', default='artifacts/runs')
     r.add_argument('--registry-dir', default='artifacts/registry')
 
@@ -30,7 +29,6 @@ def main():
     t.add_argument('--model', required=True)
     t.add_argument('--seed', type=int, required=True)
     t.add_argument('--run-id', required=True)
-    t.add_argument('--method', default='qlora')
     t.add_argument('--max-steps', type=int)
     t.add_argument('--data-dir', default='artifacts/data')
     t.add_argument('--output-root', default='artifacts/runs')
@@ -40,7 +38,6 @@ def main():
     e = sub.add_parser('evaluate')
     e.add_argument('--model', required=True)
     e.add_argument('--run-id', required=True)
-    e.add_argument('--method')
     e.add_argument('--adapter')
     e.add_argument('--limit', type=int)
     e.add_argument('--split-path', default='artifacts/data/split_manifest.json')
@@ -56,13 +53,11 @@ def main():
     a = sub.add_parser('aggregate')
     a.add_argument('--runs', default='artifacts/runs')
     a.add_argument('--out', default='artifacts/registry')
-    a.add_argument('--method')
 
     rep = sub.add_parser('report')
     rep.add_argument('--runs', default='artifacts/runs')
     rep.add_argument('--registry', default='artifacts/registry')
     rep.add_argument('--reports', default='artifacts/reports')
-    rep.add_argument('--method')
 
     col = sub.add_parser('colab-check')
     col.add_argument('--submit', action='store_true')
@@ -76,17 +71,15 @@ def main():
             'valid': True,
             'models': [m['id'] for m in cfg['models']],
             'seeds': cfg['seeds'],
-            'methods': [name for name in ('qlora', 'adalora') if name in cfg],
+            'methods': ['adalora'],
         }, indent=2))
     elif args.cmd == 'prepare-data':
         from .data import prepare_data
         prepare_data(args.output, args.seed)
     elif args.cmd == 'init-run':
-        method = args.method.lower()
         from .config import load_config
         cfg = load_config('configs/benchmark.yaml')
-        if method not in cfg:
-            raise SystemExit(f'Method {method!r} is not configured')
+        method_cfg = cfg['adalora']
         training_cfg = cfg['training']
         split_path = Path('artifacts/data/split_manifest.json')
         total_steps = None
@@ -96,7 +89,7 @@ def main():
             total_steps = (
                 (len(parts['train']) + examples_per_update - 1) // examples_per_update
             ) * training_cfg['epochs']
-        path = resolve_run_dir(args.output_root, args.run_id, method=method)
+        path = resolve_run_dir(args.output_root, args.run_id, method='adalora')
         if path.exists():
             raise SystemExit(f'Will not overwrite existing run: {path}')
         path.mkdir(parents=True)
@@ -104,17 +97,16 @@ def main():
             args.run_id,
             args.model,
             args.seed,
-            method=method,
-            method_cfg=cfg[method],
+            method_cfg=method_cfg,
             total_steps=total_steps,
         )
         atomic_json(path / 'metrics.json', m)
         atomic_json(path / 'config.json', {
             'model_id': args.model,
-            'method': method,
+            'method': 'adalora',
             'seed': args.seed,
             'total_steps': total_steps,
-            'method_settings': cfg[method],
+            'method_settings': method_cfg,
             'training_settings': training_cfg,
         })
         (path / 'train_log.jsonl').touch()
@@ -122,7 +114,7 @@ def main():
             Path(args.registry_dir) / 'runs.json',
             {
                 'run_id': args.run_id,
-                'method': method,
+                'method': 'adalora',
                 'role': 'benchmark',
                 'model': args.model,
                 'seed': args.seed,
@@ -144,7 +136,6 @@ def main():
             output_root=args.output_root,
             max_steps=args.max_steps,
             resume=args.resume,
-            method=args.method,
             config_path=args.config,
         )
     elif args.cmd == 'evaluate':
@@ -158,7 +149,6 @@ def main():
                     split_path=args.split_path,
                     output_root=args.output_root,
                     limit=args.limit,
-                    method=args.method,
                     config_path=args.config,
                 ),
                 indent=2,
@@ -173,10 +163,10 @@ def main():
         print('valid')
     elif args.cmd == 'aggregate':
         from .reporting import aggregate
-        aggregate(args.runs, args.out, method=args.method)
+        aggregate(args.runs, args.out)
     elif args.cmd == 'report':
         from .reporting import build_report
-        build_report(runs_dir=args.runs, registry_dir=args.registry, reports_dir=args.reports, method=args.method)
+        build_report(runs_dir=args.runs, registry_dir=args.registry, reports_dir=args.reports)
     elif args.cmd == 'colab-check':
         exe = shutil.which('colab')
         if not exe:

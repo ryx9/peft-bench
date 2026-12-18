@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from qlora_bench.train import (
+from adalora_bench.train import (
     _latest_trainer_checkpoint,
     _restore_adalora_allocator_state,
     _save_adalora_allocator_state,
@@ -40,9 +40,9 @@ class TestAdaLoRAResume(unittest.TestCase):
                         continue
                     (checkpoint / filename).touch()
 
-            self.assertEqual(_latest_trainer_checkpoint(trainer_dir, 'adalora'), str(trainer_dir / 'checkpoint-50'))
+            self.assertEqual(_latest_trainer_checkpoint(trainer_dir), str(trainer_dir / 'checkpoint-50'))
             (trainer_dir / 'checkpoint-100' / 'adalora_rank_allocator.pt').touch()
-            self.assertEqual(_latest_trainer_checkpoint(trainer_dir, 'adalora'), str(trainer_dir / 'checkpoint-100'))
+            self.assertEqual(_latest_trainer_checkpoint(trainer_dir), str(trainer_dir / 'checkpoint-100'))
 
     def test_allocator_state_round_trips_with_checkpoint(self):
         if importlib.util.find_spec('torch') is None:

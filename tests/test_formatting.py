@@ -1,5 +1,5 @@
 import unittest
-from qlora_bench.formatting import format_example
+from adalora_bench.formatting import format_example
 
 
 class TestFormatting(unittest.TestCase):

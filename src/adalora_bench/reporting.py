@@ -76,7 +76,7 @@ def _infer_method(m, metrics_path=None, runs_dir=None):
         parent = Path(metrics_path).parent.parent
         if parent.resolve() != Path(runs_dir).resolve():
             return parent.name.lower()
-    return 'qlora'
+    return 'adalora'
 
 
 def _extract_run_flat(m, base_by_model):
@@ -180,13 +180,10 @@ def aggregate(
     out_dir='artifacts/registry',
     config_path='configs/benchmark.yaml',
     schema_path='schemas/metrics.schema.json',
-    method=None,
 ):
     cfg = load_config(config_path) if Path(config_path).exists() else None
     planned_models = [m['id'] for m in cfg['models']] if cfg else ['Qwen/Qwen2.5-1.5B', 'Qwen/Qwen2.5-3B']
     planned_seeds = list(cfg['seeds']) if cfg else [1, 2, 3]
-    method_filter = method.lower() if method else None
-
     baselines = _discover_baselines(runs_dir)
 
     records = []
@@ -201,8 +198,8 @@ def aggregate(
         m = json.loads(p.read_text())
         validate_metrics(m, schema_path=schema_path)
         run_method = _infer_method(m, metrics_path=p, runs_dir=runs_dir)
-        if method_filter and run_method != method_filter:
-            continue
+        if run_method != 'adalora':
+            raise ValueError(f'Unsupported benchmark method {run_method!r} in {p}')
         m['_artifact_path'] = str(p.parent)
         m['method'] = run_method
         phase = m.get('phase', 'pilot' if m['run_id'].startswith('pilot-') else 'benchmark')
@@ -239,7 +236,7 @@ def aggregate(
         summary[model_id] = model_summary
 
     summary_by_method = {}
-    methods_present = sorted({m['method'] for m in records} | ({method_filter} if method_filter else set()))
+    methods_present = ['adalora']
     for m_name in methods_present:
         summary_by_method[m_name] = {}
         for model_id in planned_models:
@@ -332,7 +329,7 @@ def aggregate(
     consolidated = {
         'schema_version': '1.0',
         'generated_at': utcnow(),
-        'method': method_filter,
+        'method': 'adalora',
         'methods': methods_present,
         'planned_runs': len(planned_pairs),
         'completed_runs': len(seen_completed_keys),
@@ -389,10 +386,7 @@ def _generate_plots(consolidated, figures_dir):
     baselines = consolidated['baselines']
 
     colors = {'Qwen/Qwen2.5-1.5B': '#1f77b4', 'Qwen/Qwen2.5-3B': '#d62728'}
-    report_methods = consolidated.get('methods') or ['qlora']
-    report_method = _format_method_label(
-        consolidated.get('method') or (report_methods[0] if len(report_methods) == 1 else 'peft')
-    )
+    report_method = _format_method_label()
     labels = {
         'Qwen/Qwen2.5-1.5B': f'Qwen2.5-1.5B {report_method}',
         'Qwen/Qwen2.5-3B': f'Qwen2.5-3B {report_method}',
@@ -584,7 +578,7 @@ def _generate_plots(consolidated, figures_dir):
                     color=c,
                     linestyle=ls,
                     alpha=0.85,
-                    label=f"{mid.split('/')[-1]} {m.get('method', 'qlora')} s{m['seed']}",
+                    label=f"{mid.split('/')[-1]} {m.get('method', 'adalora')} s{m['seed']}",
                 )
             vpts = [x for x in m['training'].get('response_only_validation_loss', []) if isinstance(x, dict)]
             if vpts:
@@ -595,7 +589,7 @@ def _generate_plots(consolidated, figures_dir):
                     color=c,
                     linestyle=ls,
                     alpha=0.85,
-                    label=f"{mid.split('/')[-1]} {m.get('method', 'qlora')} s{m['seed']}",
+                    label=f"{mid.split('/')[-1]} {m.get('method', 'adalora')} s{m['seed']}",
                 )
         ax1.set_title('Response-Only Training Loss')
         ax1.set_xlabel('Optimizer Step')
@@ -679,19 +673,19 @@ def _build_qualitative_section(runs_dir, consolidated):
             'instruction': q3[i]['instruction'],
             'reference': ref,
             'base_15b': b15[i]['prediction'],
-            'qlora_15b': q15[i]['prediction'],
+            'adalora_15b': q15[i]['prediction'],
             'base_3b': b3[i]['prediction'],
-            'qlora_3b': q3[i]['prediction'],
+            'adalora_3b': q3[i]['prediction'],
             'gain_3b': sq3 - sb3,
-            'qlora_3b_score': sq3,
+            'adalora_3b_score': sq3,
         })
 
     best_gains = sorted(scored, key=lambda x: (-x['gain_3b'], x['idx']))[:2]
-    failures = sorted(scored, key=lambda x: (x['qlora_3b_score'], x['idx']))[:2]
-    mid_case = sorted(scored, key=lambda x: abs(x['qlora_3b_score'] - 0.30))[0]
+    failures = sorted(scored, key=lambda x: (x['adalora_3b_score'], x['idx']))[:2]
+    mid_case = sorted(scored, key=lambda x: abs(x['adalora_3b_score'] - 0.30))[0]
 
-    m15_tag = completed_15[0].get('method', 'qlora').upper()
-    m3_tag = completed_3[0].get('method', 'qlora').upper()
+    m15_tag = completed_15[0].get('method', 'adalora').upper()
+    m3_tag = completed_3[0].get('method', 'adalora').upper()
     lines = [
         f'Selection procedure: Deterministic ranking by {metric_name} over the {n} aligned held-out test predictions comparing `{completed_15[0]["run_id"]}` and `{completed_3[0]["run_id"]}` against `base-qwen25-15b` and `base-qwen25-3b`: top 2 improvements, 1 median case (~0.30 {metric_name}), and 2 lowest-scoring failure cases.',
         '',
@@ -711,17 +705,16 @@ def _build_qualitative_section(runs_dir, consolidated):
             f"- **Instruction**: {clip(item['instruction'])}",
             f"- **Reference**: {clip(item['reference'])}",
             f"- **Base 1.5B**: {clip(item['base_15b'])}",
-            f"- **{m15_tag} 1.5B ({completed_15[0]['run_id']})**: {clip(item['qlora_15b'])}",
+            f"- **{m15_tag} 1.5B ({completed_15[0]['run_id']})**: {clip(item['adalora_15b'])}",
             f"- **Base 3B**: {clip(item['base_3b'])}",
-            f"- **{m3_tag} 3B ({completed_3[0]['run_id']})**: {clip(item['qlora_3b'])}",
+            f"- **{m3_tag} 3B ({completed_3[0]['run_id']})**: {clip(item['adalora_3b'])}",
             '',
         ])
     return lines
 
 
-def _format_method_label(method):
-    labels = {'qlora': 'QLoRA', 'lora': 'LoRA', 'ia3': 'IA3', 'adalora': 'AdaLoRA', 'dora': 'DoRA', 'vera': 'VeRA'}
-    return labels.get((method or 'qlora').lower(), str(method).upper())
+def _format_method_label():
+    return 'AdaLoRA'
 
 
 def build_report(
@@ -730,21 +723,12 @@ def build_report(
     reports_dir='artifacts/reports',
     config_path='configs/benchmark.yaml',
     schema_path='schemas/metrics.schema.json',
-    method=None,
-    _emit_per_method=True,
 ):
-    method_filter = method.lower() if method else None
-    effective_registry = None if (method_filter and not _emit_per_method) else registry_dir
-    if method_filter and _emit_per_method and str(reports_dir) == 'artifacts/reports':
-        reports_dir = str(Path(reports_dir) / method_filter)
-        effective_registry = None
-
     consolidated = aggregate(
         runs_dir=runs_dir,
-        out_dir=effective_registry,
+        out_dir=registry_dir,
         config_path=config_path,
         schema_path=schema_path,
-        method=method_filter,
     )
     rep_dir = Path(reports_dir)
     rep_dir.mkdir(parents=True, exist_ok=True)
@@ -776,8 +760,8 @@ def build_report(
     baselines = consolidated['baselines']
     records = consolidated['runs']
     flat_by_id = {r['run_id']: r for r in consolidated['flat_runs']}
-    methods_present = consolidated.get('methods') or (['qlora'] if not method_filter else [method_filter])
-    title_method = _format_method_label(method_filter or (methods_present[0] if len(methods_present) == 1 else 'PEFT'))
+    methods_present = consolidated['methods']
+    title_method = _format_method_label()
 
     recorded_bench = {
         (m['model']['id'], m['seed'])
@@ -828,7 +812,7 @@ def build_report(
         '- **Models**: Base checkpoints `Qwen/Qwen2.5-1.5B` and `Qwen/Qwen2.5-3B` (not Instruct variants).',
         '- **Dataset & Split**: `databricks/databricks-dolly-15k` (CC BY-SA 3.0), shuffled with fixed seed `2025` into 80% train / 10% validation / 10% test (`12,009 / 1,501 / 1,501` examples). Split manifest hashes are verified across runs.',
         '- **Prompt & Masking**: Single template (`configs/prompt_template.txt`) including context only when present; max sequence length 512 tokens; prompt and padding tokens masked with `-100` so SFT loss and validation loss are computed on response tokens only.',
-        '- **QLoRA Configuration**: 4-bit NF4 (`bitsandbytes`), double quantization enabled, FP16 compute dtype, LoRA rank `r=8`, `alpha=16`, `dropout=0.05`, target modules `["q_proj", "k_proj", "v_proj", "o_proj"]`, gradient checkpointing enabled, microbatch size 1, gradient accumulation 16 (effective batch 16), 3 epochs, `paged_adamw_8bit`, learning rate `2e-4`.',
+        '- **AdaLoRA Configuration**: 4-bit NF4 (`bitsandbytes`), double quantization, FP16 compute, initial rank 12 and target rank 8, alpha 16, dropout 0.05, target modules `["q_proj", "k_proj", "v_proj", "o_proj"]`, gradient checkpointing, microbatch size 1, gradient accumulation 16 (effective batch 16), 3 epochs, `paged_adamw_8bit`, learning rate `2e-4`.',
         '- **Evaluation Protocol**: Greedy decoding (`do_sample=False`, `batch_size=1`, `max_new_tokens=128`) on all 1,501 held-out test examples, evaluated with English BERTScore, ROUGE-1/2/L, response-only test loss, perplexity, latency, TTFT, and generation tokens/s. Each adapter is compared against its own untuned base checkpoint (`Δ = Adapter − Base`).',
         '',
         '## 4. Execution Environment',
@@ -839,7 +823,7 @@ def build_report(
     for m in records:
         e = m.get('environment', {})
         lines.append(
-            f"| {m['run_id']} | {m.get('method', 'qlora')} | {m['phase']} | {e.get('gpu_name') or 'N/A'} | {_fmt(e.get('gpu_vram_mb'), 1)} | "
+            f"| {m['run_id']} | {m.get('method', 'adalora')} | {m['phase']} | {e.get('gpu_name') or 'N/A'} | {_fmt(e.get('gpu_vram_mb'), 1)} | "
             f"{e.get('cuda_version') or 'N/A'} | {e.get('python_version') or 'N/A'} | {e.get('torch_version') or 'N/A'} | "
             f"{e.get('transformers_version') or 'N/A'} | {e.get('peft_version') or 'N/A'} | {e.get('bitsandbytes_version') or 'N/A'} |"
         )
@@ -855,9 +839,9 @@ def build_report(
         lines.append(f"| {b['run_id']} | base | baseline | {mid} | — | completed | — | {b.get('measured_at', '—')} | `{b['_artifact_path']}` |")
     for m in records:
         ts = m.get('timestamps', {})
-        lines.append(f"| {m['run_id']} | {m.get('method', 'qlora')} | {m['phase']} | {m['model']['id']} | {m['seed']} | {m['status']} | {ts.get('started_at') or '—'} | {ts.get('completed_at') or '—'} | `{m['_artifact_path']}` |")
+        lines.append(f"| {m['run_id']} | {m.get('method', 'adalora')} | {m['phase']} | {m['model']['id']} | {m['seed']} | {m['status']} | {ts.get('started_at') or '—'} | {ts.get('completed_at') or '—'} | `{m['_artifact_path']}` |")
     for mp in consolidated['missing_planned_runs']:
-        lines.append(f"| (missing) | {method_filter or 'qlora'} | benchmark | {mp['model_id']} | {mp['seed']} | not_started | — | — | — |")
+        lines.append(f"| (missing) | adalora | benchmark | {mp['model_id']} | {mp['seed']} | not_started | — | — | — |")
 
     lines += [
         '',
@@ -1013,22 +997,10 @@ def build_report(
         '- **Prompt template**: `configs/prompt_template.txt`',
         '- **Schema**: `schemas/metrics.schema.json` (version `1.0`)',
         f"- **Split manifest hashes**: `{consolidated['split_manifest_hashes']}`",
-        '- **Commands**: `qlora-bench validate-config`, `qlora-bench prepare-data`, `qlora-bench train`, `qlora-bench evaluate`, `qlora-bench aggregate`, `qlora-bench report`',
+        '- **Commands**: `adalora-bench validate-config`, `adalora-bench prepare-data`, `adalora-bench train`, `adalora-bench evaluate`, `adalora-bench aggregate`, `adalora-bench report`',
         f"- **Tables & Registry**: `artifacts/registry/runs.json`, `artifacts/registry/metrics.json`, `artifacts/registry/results.csv`, `{rep_dir / 'results.json'}`, `{rep_dir / 'results.csv'}`, `{tables_dir / 'summary_aggregates.csv'}`",
     ]
 
     (rep_dir / 'report.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
-
-    if _emit_per_method and not method_filter:
-        for m_name in methods_present:
-            build_report(
-                runs_dir=runs_dir,
-                registry_dir=None,
-                reports_dir=str(rep_dir / m_name),
-                config_path=config_path,
-                schema_path=schema_path,
-                method=m_name,
-                _emit_per_method=False,
-            )
 
     return consolidated

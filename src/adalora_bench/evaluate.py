@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .formatting import format_example, tokenize_example
 from .metrics import atomic_json, resolve_run_dir, utcnow, write_artifact_manifest
-from .model import load_peft_model
+from .model import load_adalora_model
 
 
 class _TTFTStreamer:
@@ -37,7 +37,6 @@ def evaluate(
     output_root='artifacts/runs',
     limit=None,
     warmup_examples=2,
-    method=None,
     config_path='configs/benchmark.yaml',
 ):
     import torch
@@ -48,11 +47,8 @@ def evaluate(
     from .config import load_config
 
     config = load_config(config_path)
-    resolved_method = (method or ('base' if (not adapter_path and run_id.startswith('base')) else 'qlora')).lower()
-    loader_method = 'qlora' if resolved_method == 'base' else resolved_method
-    method_cfg = config.get(loader_method)
-    if method_cfg is None:
-        raise ValueError(f'Method {loader_method!r} is not configured in configs/benchmark.yaml')
+    resolved_method = 'base' if (not adapter_path and run_id.startswith('base')) else 'adalora'
+    method_cfg = config['adalora']
     evaluation_cfg = config['evaluation']
     manifest = json.loads(Path(split_path).read_text())
     full_ds = load_dataset(config['dataset']['id'], split='train')
@@ -61,7 +57,7 @@ def evaluate(
         ds = ds.select(range(min(limit, len(ds))))
 
     tokenizer = AutoTokenizer.from_pretrained(model_id)
-    model = load_peft_model(model_id, method=loader_method, method_cfg=method_cfg, training=False)
+    model = load_adalora_model(model_id, method_cfg=method_cfg, training=False)
     if adapter_path:
         from peft import PeftModel
         model = PeftModel.from_pretrained(model, adapter_path)

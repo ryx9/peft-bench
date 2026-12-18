@@ -3,9 +3,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from qlora_bench.metrics import atomic_json, initial_metrics
-from qlora_bench.reporting import aggregate, build_report, validate_metrics
-from qlora_bench.config import load_config
+from adalora_bench.metrics import atomic_json, initial_metrics
+from adalora_bench.reporting import aggregate, build_report, validate_metrics
+from adalora_bench.config import load_config
 
 
 class TestReporting(unittest.TestCase):
@@ -32,23 +32,38 @@ class TestReporting(unittest.TestCase):
             })
 
             # One completed benchmark run + one failed run (must not be aggregated)
-            m1 = initial_metrics('qwen25-15b-qlora-seed-1', 'Qwen/Qwen2.5-1.5B', 1, split_manifest='abc')
+            benchmark_cfg = load_config('configs/benchmark.yaml')
+            m1 = initial_metrics(
+                'qwen25-15b-adalora-seed-1',
+                'Qwen/Qwen2.5-1.5B',
+                1,
+                split_manifest='abc',
+                method_cfg=benchmark_cfg['adalora'],
+                total_steps=2253,
+            )
             m1['status'] = 'completed'
             m1['evaluation'].update({'bertscore_f1': 0.90, 'rougeL': 0.34, 'response_only_loss': 1.5, 'perplexity': 4.48})
             m1['training'].update({'training_time_seconds': 3600.0, 'peak_vram_allocated_mb': 7000.0, 'peak_vram_reserved_mb': 11000.0, 'tokens_per_second': 500.0})
             m1['adapter'].update({'trainable_parameters': 2179072, 'trainable_percentage': 0.24, 'adapter_size_mb': 19.2})
             m1['inference'].update({'latency_ms': 2800.0, 'time_to_first_token_ms': 110.0, 'tokens_per_second': 22.0})
             validate_metrics(m1)
-            atomic_json(runs / 'qwen25-15b-qlora-seed-1' / 'metrics.json', m1)
+            atomic_json(runs / 'adalora' / 'qwen25-15b-adalora-seed-1' / 'metrics.json', m1)
 
-            m2 = initial_metrics('qwen25-15b-qlora-seed-2', 'Qwen/Qwen2.5-1.5B', 2, split_manifest='abc')
+            m2 = initial_metrics(
+                'qwen25-15b-adalora-seed-2',
+                'Qwen/Qwen2.5-1.5B',
+                2,
+                split_manifest='abc',
+                method_cfg=benchmark_cfg['adalora'],
+                total_steps=2253,
+            )
             m2['status'] = 'failed'
-            atomic_json(runs / 'qwen25-15b-qlora-seed-2' / 'metrics.json', m2)
+            atomic_json(runs / 'adalora' / 'qwen25-15b-adalora-seed-2' / 'metrics.json', m2)
 
             consolidated = build_report(runs_dir=str(runs), registry_dir=str(reg), reports_dir=str(rep))
             self.assertEqual(consolidated['completed_runs'], 1)
             self.assertEqual(consolidated['planned_runs'], 2)
-            self.assertIn('qwen25-15b-qlora-seed-2', consolidated['missing_or_incomplete'])
+            self.assertIn('qwen25-15b-adalora-seed-2', consolidated['missing_or_incomplete'])
             self.assertTrue(consolidated['aggregates']['Qwen/Qwen2.5-1.5B']['seed_coverage_complete'])
             self.assertFalse(consolidated['aggregates']['Qwen/Qwen2.5-3B']['seed_coverage_complete'])
             self.assertAlmostEqual(consolidated['aggregates']['Qwen/Qwen2.5-1.5B']['metrics']['delta_bertscore_f1']['mean'], 0.03, places=5)
@@ -57,7 +72,7 @@ class TestReporting(unittest.TestCase):
             self.assertTrue((rep / 'results.json').exists())
             self.assertTrue((rep / 'figures' / 'bertscore_vs_peak_vram.png').exists())
 
-    def test_nested_method_directories_and_per_method_reports(self):
+    def test_nested_adalora_directory_and_report(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             runs = root / 'runs'
@@ -74,34 +89,29 @@ class TestReporting(unittest.TestCase):
             })
 
             benchmark_cfg = load_config('configs/benchmark.yaml')
-            for method in ('qlora', 'lora', 'adalora'):
-                rid = f'qwen25-15b-{method}-seed-1'
-                m = initial_metrics(
-                    rid,
-                    'Qwen/Qwen2.5-1.5B',
-                    1,
-                    split_manifest='abc',
-                    method=method,
-                    method_cfg=benchmark_cfg.get(method),
-                    total_steps=2253 if method == 'adalora' else None,
-                )
-                m['status'] = 'completed'
-                m['evaluation'].update({'bertscore_f1': 0.89, 'rougeL': 0.34})
-                validate_metrics(m)
-                atomic_json(runs / method / rid / 'metrics.json', m)
+            rid = 'qwen25-15b-adalora-seed-1'
+            m = initial_metrics(
+                rid,
+                'Qwen/Qwen2.5-1.5B',
+                1,
+                split_manifest='abc',
+                method_cfg=benchmark_cfg['adalora'],
+                total_steps=2253,
+            )
+            m['status'] = 'completed'
+            m['evaluation'].update({'bertscore_f1': 0.89, 'rougeL': 0.34})
+            validate_metrics(m)
+            atomic_json(runs / 'adalora' / rid / 'metrics.json', m)
 
             consolidated = build_report(runs_dir=str(runs), registry_dir=str(reg), reports_dir=str(rep))
-            self.assertEqual(consolidated['completed_runs'], 3)
-            self.assertEqual(consolidated['methods'], ['adalora', 'lora', 'qlora'])
-            self.assertTrue((rep / 'adalora' / 'report.md').exists())
-            self.assertIn('AdaLoRA Benchmark Report', (rep / 'adalora' / 'report.md').read_text(encoding='utf-8'))
-            self.assertTrue((rep / 'qlora' / 'report.md').exists())
-            self.assertTrue((rep / 'lora' / 'report.md').exists())
+            self.assertEqual(consolidated['completed_runs'], 1)
+            self.assertEqual(consolidated['methods'], ['adalora'])
+            self.assertTrue((rep / 'report.md').exists())
+            self.assertIn('AdaLoRA Benchmark Report', (rep / 'report.md').read_text(encoding='utf-8'))
             reg_runs = json.loads((reg / 'runs.json').read_text())['runs']
             methods_by_id = {r['run_id']: r['method'] for r in reg_runs}
             self.assertEqual(methods_by_id['base-qwen25-15b'], 'base')
-            self.assertEqual(methods_by_id['qwen25-15b-qlora-seed-1'], 'qlora')
-            self.assertEqual(methods_by_id['qwen25-15b-lora-seed-1'], 'lora')
+            self.assertEqual(methods_by_id['qwen25-15b-adalora-seed-1'], 'adalora')
 
 
 if __name__ == '__main__':

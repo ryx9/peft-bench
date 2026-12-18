@@ -12,15 +12,6 @@ models:
   - id: Qwen/Qwen2.5-3B
     label: 3B
 seeds: [1]
-qlora:
-  bits: 4
-  quant_type: nf4
-  double_quant: true
-  compute_dtype: float16
-  rank: 8
-  alpha: 16
-  dropout: 0.05
-  target_modules: [q_proj, k_proj, v_proj, o_proj]
 adalora:
   bits: 4
   quant_type: nf4

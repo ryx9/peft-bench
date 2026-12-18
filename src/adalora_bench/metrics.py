@@ -79,7 +79,7 @@ def upsert_registry_run(registry_path, entry):
     atomic_json(path, {'schema_version': '1.0', 'updated_at': utcnow(), 'runs': runs})
 
 
-def resolve_run_dir(output_root, run_id, method='qlora'):
+def resolve_run_dir(output_root, run_id, method='adalora'):
     root = Path(output_root)
     if (root / run_id).exists():
         return root / run_id
@@ -94,16 +94,14 @@ def initial_metrics(
     seed,
     split_manifest=None,
     phase='benchmark',
-    method='qlora',
     method_cfg=None,
     total_steps=None,
 ):
     now = utcnow()
-    method = (method or 'qlora').lower()
     metrics = {
         'schema_version': '1.0',
         'run_id': run_id,
-        'method': method,
+        'method': 'adalora',
         'phase': phase,
         'status': 'pending',
         'model': {'id': model_id, 'revision': None, 'parameters': None},
@@ -117,17 +115,19 @@ def initial_metrics(
         },
         'seed': seed,
         'quantization': {
-            'method': 'QLoRA',
+            'method': 'NF4',
             'bits': 4,
             'quant_type': 'nf4',
             'double_quant': True,
             'compute_dtype': 'float16',
         },
         'adapter': {
-            'rank': 8,
-            'alpha': 16,
-            'dropout': 0.05,
-            'target_modules': ['q_proj', 'k_proj', 'v_proj', 'o_proj'],
+            'rank': method_cfg['target_r'] if method_cfg else None,
+            'init_rank': method_cfg['init_r'] if method_cfg else None,
+            'target_rank': method_cfg['target_r'] if method_cfg else None,
+            'alpha': method_cfg['alpha'] if method_cfg else None,
+            'dropout': method_cfg['dropout'] if method_cfg else None,
+            'target_modules': method_cfg['target_modules'] if method_cfg else [],
             'trainable_parameters': None,
             'trainable_percentage': None,
             'adapter_size_mb': None,
@@ -187,9 +187,7 @@ def initial_metrics(
         'errors': [],
         'deviations': [],
     }
-    if method == 'adalora':
-        metrics['quantization']['method'] = 'NF4'
-    if method == 'adalora' and method_cfg:
+    if method_cfg:
         metrics['quantization'].update({
             'method': 'NF4',
             'bits': method_cfg['bits'],
@@ -198,12 +196,6 @@ def initial_metrics(
             'compute_dtype': method_cfg['compute_dtype'],
         })
         metrics['adapter'].update({
-            'rank': method_cfg['target_r'],
-            'init_rank': method_cfg['init_r'],
-            'target_rank': method_cfg['target_r'],
-            'alpha': method_cfg['alpha'],
-            'dropout': method_cfg['dropout'],
-            'target_modules': method_cfg['target_modules'],
             'beta1': method_cfg['beta1'],
             'beta2': method_cfg['beta2'],
             'tinit': method_cfg['tinit'],
