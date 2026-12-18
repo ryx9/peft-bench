@@ -1,13 +1,19 @@
-# Methodology
+# AdaLoRA benchmark methodology
 
-The benchmark compares QLoRA and AdaLoRA SFT of the base (not instruct) Qwen/Qwen2.5-1.5B and Qwen/Qwen2.5-3B checkpoints on databricks/databricks-dolly-15k. Dolly is CC BY-SA 3.0. Its published training records are shuffled with a fixed seed (2025 by default) into 80/10/10 train, validation, and test partitions. Split indices and a hash are stored in a manifest so every model, method, and seed uses the same examples.
+The benchmark fine-tunes the base (not instruct) checkpoints `Qwen/Qwen2.5-1.5B` and `Qwen/Qwen2.5-3B` on `databricks/databricks-dolly-15k`. Dolly examples are shuffled deterministically with split seed 2025 into 80/10/10 train, validation, and test partitions. The shared manifest fixes example indices for each model and seed.
 
-The prompt template in `configs/prompt_template.txt` includes context only when present. The model tokenizer is applied per checkpoint, with a 512-token maximum. Prompt labels and padding labels are masked with -100; response tokens alone contribute to training and validation loss.
+## Adaptation and training
 
-QLoRA loads NF4 4-bit weights with double quantization and FP16 compute, prepares the frozen base for k-bit training, and attaches rank-8 LoRA adapters (alpha 16, dropout 0.05) to q_proj, k_proj, v_proj, and o_proj. AdaLoRA uses the same quantized base and target modules, with initial rank 12, target average rank 8, beta1/beta2 0.85, tinit 200, tfinal 1000, and deltaT 10. Its `total_step` is derived from the training split and shared epoch/batch settings (2,253 optimizer steps for the current split). PEFT's [`update_and_allocate()`](https://huggingface.co/docs/peft/v0.22.0/en/package_reference/adalora#peft.AdaLoraModel.update_and_allocate) runs after each optimizer step while gradients are still available. Training for both methods uses microbatch 1, accumulation 16, three epochs, gradient checkpointing, paged AdamW 8-bit, and learning rate 2e-4. Pilot measurements are required before full runs.
+The frozen model is loaded in 4-bit NF4 with double quantization and FP16 compute. AdaLoRA targets `q_proj`, `k_proj`, `v_proj`, and `o_proj`; it starts at rank 12 and allocates toward target rank 8. The allocation parameters are `beta1=0.85`, `beta2=0.85`, `tinit=200`, `tfinal=1000`, and `deltaT=10`. The full planned `total_step` is derived from the training split before model initialization (2,253 steps with the checked-in split).
 
-Colab artifacts must reside on persistent Google Drive storage. Trainer checkpoints are saved every 100 optimizer steps; intermediate AdaLoRA checkpoints retain full initial-rank tensors and persist the rank mask and allocation statistics alongside them. This avoids loading compressed adapter tensors into an unpruned training layout. On restart, the latest complete checkpoint restores model, optimizer, scheduler, RNG, and allocation state. If no valid checkpoint exists, the run is not silently restarted.
+Training settings are held constant: three epochs, microbatch 1, gradient accumulation 16 (effective batch 16), learning rate `2e-4`, paged AdamW 8-bit, gradient checkpointing, and maximum sequence length 512. The prompt template is versioned in `configs/prompt_template.txt`; prompt and padding tokens are masked so loss is computed on response tokens.
 
-Generation is greedy with batch size 1 and max-new-tokens 128. Test quality uses BERTScore (English) and ROUGE-1/2/L. Response-only loss/perplexity and inference latency remain unreported until measured. Compare each adapter with that model's own untuned base. Perplexity across model tokenizers is not directly comparable.
+PEFT's `update_and_allocate()` is called after each optimizer step. Each Trainer checkpoint stores the rank allocator importance/uncertainty state and rank mask. Intermediate adapters retain full-rank tensor shapes so Trainer optimizer state can be restored; the final adapter export uses the pruned rank pattern. Resume is restricted to complete checkpoints with model, optimizer, scheduler, RNG, Trainer state, and AdaLoRA allocator state.
 
-Reproducibility caveats: kernels and hardware may prevent bitwise determinism; Dolly split stratification is not implemented (the plan says stratify where practical); per project owner directive, the active benchmark matrix in `configs/benchmark.yaml` runs 1 seed per model (`seeds: [1]`, 2 runs total) instead of the original 3 seeds per model (`[1, 2, 3]`), so cross-seed standard deviation is not measured (`n=1`). No test examples may be used for tuning.
+## Evaluation
+
+Evaluation uses greedy decoding (`do_sample=false`), batch size 1, and up to 128 new tokens on the held-out test partition. Reports include BERTScore, ROUGE-1/2/L, response-only test loss and perplexity, generation latency and throughput, trainable parameter counts, adapter size, training time, and peak GPU memory. Metric reports should be generated only from actual run artifacts; missing metrics remain missing rather than being estimated.
+
+## Status
+
+AdaLoRA GPU training and metric results have not yet been collected on this branch. See [the implementation and training report](adalora_report.md) for Colab instructions, smoke/pilot checks, full-run commands, and recovery guidance.
