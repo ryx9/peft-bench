@@ -113,7 +113,11 @@ def _restore_adalora_allocator_state(model, state_path):
         raise RuntimeError('AdaLoRA adapter configuration is missing from the training model')
     peft_config.rank_pattern = rank_pattern
 
-    params = dict(model.named_parameters())
+    tuner = getattr(model, 'base_model', None)
+    allocator_model = getattr(tuner, 'model', None)
+    if allocator_model is None:
+        raise RuntimeError(f'AdaLoRA underlying model is missing while restoring allocator state: {state_path}')
+    params = dict(allocator_model.named_parameters())
     for key in ('ipt', 'exp_avg_ipt', 'exp_avg_unc'):
         values = state[key]
         if not isinstance(values, dict):
@@ -121,7 +125,9 @@ def _restore_adalora_allocator_state(model, state_path):
         restored = {}
         for name, value in values.items():
             parameter = params.get(name)
-            if parameter is None or not isinstance(value, torch.Tensor) or value.shape != parameter.shape:
+            if parameter is None:
+                raise RuntimeError(f'AdaLoRA allocator parameter {name!r} is missing while restoring: {state_path}')
+            if not isinstance(value, torch.Tensor) or value.shape != parameter.shape:
                 raise RuntimeError(f'Incompatible AdaLoRA allocator tensor {name!r} in checkpoint: {state_path}')
             restored[name] = value.to(device=parameter.device, dtype=parameter.dtype)
         setattr(allocator, key, restored)

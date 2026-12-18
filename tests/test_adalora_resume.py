@@ -56,10 +56,13 @@ class TestAdaLoRAResume(unittest.TestCase):
             exp_avg_unc={'adapter.lora_E': torch.tensor([7.0, 8.0, 9.0])},
         )
         peft_config = SimpleNamespace(rank_pattern={'adapter.lora_E': [True, False, True]})
-        model = SimpleNamespace(
-            base_model=SimpleNamespace(rankallocator=allocator),
-            peft_config={'default': peft_config},
+        base_model = SimpleNamespace(
             named_parameters=lambda: [('adapter.lora_E', parameter)],
+        )
+        model = SimpleNamespace(
+            base_model=SimpleNamespace(rankallocator=allocator, model=base_model),
+            peft_config={'default': peft_config},
+            named_parameters=lambda: [('base_model.adapter.lora_E', parameter)],
         )
 
         with tempfile.TemporaryDirectory() as tmp:
