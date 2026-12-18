@@ -1,15 +1,13 @@
-# QLoRA benchmark
+# QLoRA and AdaLoRA benchmark
 
-Reproducible QLoRA-only SFT benchmark for Qwen2.5-1.5B and Qwen2.5-3B on Dolly 15K. The experiment uses 4-bit NF4, double quantization, FP16 compute, rank 8, alpha 16, dropout 0.05, q/k/v/o projections, seed 1 per model (narrowed from 3 seeds per model by project owner directive), and a fixed 80/10/10 split. Data is CC BY-SA 3.0; see `artifacts/data/ATTRIBUTION.txt` and the dataset card before redistribution.
+Reproducible supervised fine-tuning benchmark for Qwen2.5-1.5B and Qwen2.5-3B on Dolly 15K. QLoRA remains the default method; AdaLoRA is selected explicitly with `--method adalora`. Both methods use the same 4-bit NF4 base, double quantization, FP16 compute, target projections, seed, fixed split, training schedule, and evaluation protocol. AdaLoRA uses an initial rank of 12 and a target average rank of 8. The active matrix uses seed 1 per model. Data is CC BY-SA 3.0; see `artifacts/data/ATTRIBUTION.txt` and the dataset card before redistribution.
 
 ## Setup
 
-Use Python 3.10–3.13, a Linux NVIDIA CUDA runtime for training, and Colab CLI for remote execution. The package pins its Python dependencies in `pyproject.toml`.
+Use Python 3.10–3.13 and a Linux NVIDIA CUDA runtime for training. The package pins its Python dependencies in `pyproject.toml`.
 
 ```sh
-python -m venv .venv
-source .venv/bin/activate
-pip install -e '.[train,report]'
+pip install -r requirements.txt
 qlora-bench validate-config
 ```
 
@@ -17,26 +15,26 @@ For local data preparation, run `qlora-bench prepare-data`. This downloads Dolly
 
 ## Colab workflow
 
-Inspect the installed CLI version and authentication/workflow status with `qlora-bench colab-check --dry-run`. Authentication uses the installed Colab CLI's own `colab sessions` flow. No credentials belong in this repository. The CLI's actual script runner accepts arguments after the script path:
+Clone this repository in Colab, mount Google Drive, and install `requirements.txt`. Set `QLORA_ARTIFACT_DIR` to a directory on the mounted Drive before running a job. The entry script puts the Hugging Face model and dataset cache, split manifest, run logs, Trainer checkpoints, and final adapters under that persistent directory.
 
 ```sh
-colab run --gpu T4 scripts/colab_entry.py --mode smoke --model Qwen/Qwen2.5-1.5B --seed 1 --run-id smoke-1
+python scripts/colab_entry.py --mode train --method adalora --model Qwen/Qwen2.5-1.5B --seed 1 --run-id pilot-adalora-15b --max-steps 2
+python scripts/colab_entry.py --mode evaluate --method adalora --model Qwen/Qwen2.5-1.5B --run-id pilot-adalora-15b --limit 5
 ```
 
-The entry point requires `QLORA_REPO_URL` and `QLORA_ARTIFACT_DIR` environment values. The artifact directory must point to durable storage; the script refuses to train without it. It records actual GPU/CUDA/software facts and checks CUDA before model work. Use a storage destination configured in the remote environment; the CLI's `--env` flag is available to pass non-secret location settings. Do not pass access tokens this way.
+For a full run, use a new run ID and omit `--max-steps`. Checkpoints are written every 100 optimizer steps and the latest two are retained. Re-running the same training command automatically resumes from the latest valid Trainer checkpoint; an existing run without a checkpoint is never silently restarted. The final adapter is saved separately under `runs/<method>/<run-id>/checkpoint`.
 
-After the smoke run succeeds and persistent outputs are verified, prepare one distinct run per model/seed. Example local command:
+The command-line equivalents are:
 
 ```sh
-qlora-bench init-run --model Qwen/Qwen2.5-1.5B --seed 1 --run-id qwen25-15b-s1-attempt1
+qlora-bench train --method adalora --model Qwen/Qwen2.5-1.5B --seed 1 --run-id adalora-qwen25-15b-seed-1
+qlora-bench evaluate --method adalora --model Qwen/Qwen2.5-1.5B --run-id adalora-qwen25-15b-seed-1 --adapter /path/to/checkpoint
 ```
 
-Run IDs are immutable and existing directories are never overwritten. Retries need a new attempt suffix and registry entry. `qlora-bench train --model MODEL --seed SEED --run-id RUN_ID` is available inside a GPU runtime. `qlora-bench evaluate --model MODEL --run-id RUN_ID --adapter PATH` evaluates the held-out split. Use `qlora-bench aggregate` and `qlora-bench report` to create derived outputs. `qlora-bench validate-metrics PATH` validates a run record.
-
-Colab's `run` command creates and releases a fresh VM; it is not a durable job scheduler. Keep records and checkpoints in persistent storage (Google Drive), and verify retrieved `metrics.json`, `eval_metrics.json`, and checkpoints. Disconnected or partial runs remain incomplete until explicitly resumed and finished. The installed CLI version used was `0.8.1`.
+Runs are method-scoped under `artifacts/runs/<method>/<run-id>`. Use `qlora-bench aggregate` and `qlora-bench report --method adalora` to generate method-specific results under `artifacts/reports/adalora/`. Intermediate AdaLoRA checkpoints retain full initial-rank tensors and save the current rank mask separately so resumed allocation has matching shapes; the final adapter export uses AdaLoRA's pruned rank pattern. Never commit model weights or Trainer checkpoints.
 
 ## Reproduction and artifacts
 
-`configs/benchmark.yaml` is the shared benchmark configuration. `configs/prompt_template.txt` holds the single versioned prompt template. Each run writes atomic `metrics.json`, append-only `train_log.jsonl`, a config, checkpoint, and evaluation predictions/metrics. The run schema is `schemas/metrics.schema.json`. Report aggregates never overwrite raw run metrics. Missing metrics remain null and appear as missing, not zero.
+`configs/benchmark.yaml` is the shared benchmark configuration. `configs/prompt_template.txt` holds the single versioned prompt template. Each run writes atomic `metrics.json`, append-only `train_log.jsonl`, the resolved config, checkpoints, and evaluation predictions/metrics. AdaLoRA rank-allocator statistics are stored in each Trainer checkpoint so a resumed run can continue its allocation schedule. The run schema is `schemas/metrics.schema.json`. Report aggregates never overwrite raw run metrics. Missing metrics remain null and appear as missing, not zero.
 
 Measured benchmark results (untuned baselines, pilots, and completed QLoRA seed-1 runs for `Qwen/Qwen2.5-1.5B` and `Qwen/Qwen2.5-3B`) are summarized in [`docs/results.md`](docs/results.md) with full analysis and figures in [`artifacts/reports/report.md`](artifacts/reports/report.md). Heavy LoRA checkpoints and trainer states remain excluded from git via `.gitignore`.

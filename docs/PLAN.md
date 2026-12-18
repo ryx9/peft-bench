@@ -152,7 +152,7 @@ One member should take this small refactor first so every method plugs into the 
 
 ### Exact Code Changes for AdaLoRA
 1. **`configs/benchmark.yaml`**: Add `adalora:` method config:
-   - Precision: Agree with the team on 16-bit (`bits: null`) vs 4-bit NF4 (`bits: 4`) before running.
+   - Precision: Use the existing QLoRA 4-bit NF4, double-quantized base with FP16 compute so the adaptation method is the controlled change.
    - Recommended AdaLoRA parameters (matched to `target_r=8`, `alpha=16`, `q/k/v/o_proj`):
      ```yaml
      adalora:
@@ -168,7 +168,7 @@ One member should take this small refactor first so every method plugs into the 
        target_modules: [q_proj, k_proj, v_proj, o_proj]
      ```
 2. **`src/qlora_bench/model.py`**:
-   - Compute and pass `total_step` (for Dolly 12,009 train examples / effective batch 16 * 3 epochs = **`2,253` steps**) into `AdaLoraConfig`:
+   - Compute and pass `total_step` (with the current 12,009-example train split, effective batch 16, and 3 epochs = **`2,253` optimizer steps**) into `AdaLoraConfig`:
      ```python
      AdaLoraConfig(
          init_r=cfg['init_r'],
@@ -185,8 +185,10 @@ One member should take this small refactor first so every method plugs into the 
          task_type='CAUSAL_LM',
      )
      ```
-   - **Pilot bug to avoid:** When `max_steps=2` in a pilot run, `tinit + tfinal` (`1200`) exceeds `total_step` (`2`) and PEFT will crash! Automatically clamp `tinit = 0`, `tfinal = 0`, `deltaT = 1` whenever `total_steps <= tinit + tfinal`.
-   - Trainable parameter substring: `"lora_"` (`lora_A`, `lora_B`, `lora_E`; verify during the 2-step pilot that `ranknum` has `requires_grad=False`).
+   - Always set AdaLoRA's `total_step` to the full planned benchmark run, including for a short smoke/pilot; a two-step pilot checks model/trainer/save/load wiring, not adaptive rank pruning.
+   - Call `update_and_allocate(global_step)` from Trainer's `on_optimizer_step` callback. This hook runs after the optimizer update and before gradients are zeroed, as required by PEFT.
+   - Save full-rank intermediate adapter tensors and AdaLoRA rank allocator importance/uncertainty plus mask state alongside each Trainer checkpoint; the final adapter export may use the pruned rank pattern. Do not resume from a checkpoint if this method state is missing.
+   - Trainable parameter substring: `"lora_"` (`lora_A`, `lora_B`, `lora_E`; `ranknum` must remain non-trainable).
 3. **`src/qlora_bench/train.py`** *(critical)*:
    - AdaLoRA **does not prune ranks automatically** inside Hugging Face `Trainer` unless you call `update_and_allocate` after each optimizer step! Add `on_step_end` to `Callback` (around line 162):
      ```python
