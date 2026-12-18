@@ -11,6 +11,14 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(cfg['seeds'], [1])
         self.assertEqual(cfg['qlora']['quant_type'], 'nf4')
         self.assertTrue(cfg['qlora']['double_quant'])
+        self.assertEqual(cfg['adalora']['target_r'], cfg['qlora']['rank'])
+        self.assertEqual(cfg['adalora']['target_modules'], cfg['qlora']['target_modules'])
+        self.assertEqual(cfg['adalora']['bits'], cfg['qlora']['bits'])
+        self.assertEqual(cfg['adalora']['quant_type'], cfg['qlora']['quant_type'])
+        self.assertEqual(cfg['adalora']['double_quant'], cfg['qlora']['double_quant'])
+        self.assertEqual(cfg['adalora']['compute_dtype'], cfg['qlora']['compute_dtype'])
+        self.assertEqual(cfg['adalora']['alpha'], cfg['qlora']['alpha'])
+        self.assertEqual(cfg['adalora']['dropout'], cfg['qlora']['dropout'])
         self.assertEqual(cfg['training']['micro_batch_size'] * cfg['training']['gradient_accumulation_steps'], cfg['training']['effective_batch_size'])
 
 
