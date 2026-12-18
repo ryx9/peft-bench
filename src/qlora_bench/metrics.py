@@ -88,12 +88,22 @@ def resolve_run_dir(output_root, run_id, method='qlora'):
     return root / run_id
 
 
-def initial_metrics(run_id, model_id, seed, split_manifest=None, phase='benchmark', method='qlora'):
+def initial_metrics(
+    run_id,
+    model_id,
+    seed,
+    split_manifest=None,
+    phase='benchmark',
+    method='qlora',
+    method_cfg=None,
+    total_steps=None,
+):
     now = utcnow()
-    return {
+    method = (method or 'qlora').lower()
+    metrics = {
         'schema_version': '1.0',
         'run_id': run_id,
-        'method': (method or 'qlora').lower(),
+        'method': method,
         'phase': phase,
         'status': 'pending',
         'model': {'id': model_id, 'revision': None, 'parameters': None},
@@ -177,3 +187,28 @@ def initial_metrics(run_id, model_id, seed, split_manifest=None, phase='benchmar
         'errors': [],
         'deviations': [],
     }
+    if method == 'adalora':
+        metrics['quantization']['method'] = 'NF4'
+    if method == 'adalora' and method_cfg:
+        metrics['quantization'].update({
+            'method': 'NF4',
+            'bits': method_cfg['bits'],
+            'quant_type': method_cfg['quant_type'],
+            'double_quant': method_cfg['double_quant'],
+            'compute_dtype': method_cfg['compute_dtype'],
+        })
+        metrics['adapter'].update({
+            'rank': method_cfg['target_r'],
+            'init_rank': method_cfg['init_r'],
+            'target_rank': method_cfg['target_r'],
+            'alpha': method_cfg['alpha'],
+            'dropout': method_cfg['dropout'],
+            'target_modules': method_cfg['target_modules'],
+            'beta1': method_cfg['beta1'],
+            'beta2': method_cfg['beta2'],
+            'tinit': method_cfg['tinit'],
+            'tfinal': method_cfg['tfinal'],
+            'deltaT': method_cfg['deltaT'],
+            'total_steps': total_steps,
+        })
+    return metrics

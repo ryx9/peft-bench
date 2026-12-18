@@ -389,7 +389,14 @@ def _generate_plots(consolidated, figures_dir):
     baselines = consolidated['baselines']
 
     colors = {'Qwen/Qwen2.5-1.5B': '#1f77b4', 'Qwen/Qwen2.5-3B': '#d62728'}
-    labels = {'Qwen/Qwen2.5-1.5B': 'Qwen2.5-1.5B QLoRA', 'Qwen/Qwen2.5-3B': 'Qwen2.5-3B QLoRA'}
+    report_methods = consolidated.get('methods') or ['qlora']
+    report_method = _format_method_label(
+        consolidated.get('method') or (report_methods[0] if len(report_methods) == 1 else 'peft')
+    )
+    labels = {
+        'Qwen/Qwen2.5-1.5B': f'Qwen2.5-1.5B {report_method}',
+        'Qwen/Qwen2.5-3B': f'Qwen2.5-3B {report_method}',
+    }
 
     # 1. BERTScore F1 vs Peak VRAM (allocated and reserved)
     pts_vram = [r for r in flat if r.get('bertscore_f1') is not None and r.get('peak_vram_allocated_mb') is not None]
@@ -416,7 +423,13 @@ def _generate_plots(consolidated, figures_dir):
                     s=70,
                 )
             for r in sub:
-                ax.annotate(f"s{r['seed']}", (r['peak_vram_allocated_mb'] / 1024.0, r['bertscore_f1']), xytext=(4, 4), textcoords='offset points', fontsize=8)
+                ax.annotate(
+                    f"{r['method']} s{r['seed']}",
+                    (r['peak_vram_allocated_mb'] / 1024.0, r['bertscore_f1']),
+                    xytext=(4, 4),
+                    textcoords='offset points',
+                    fontsize=8,
+                )
         ax.set_title('Test BERTScore F1 vs Peak Training GPU Memory (Tesla T4)')
         ax.set_xlabel('Peak GPU Memory (GiB)')
         ax.set_ylabel('Held-Out Test BERTScore F1')
@@ -442,7 +455,13 @@ def _generate_plots(consolidated, figures_dir):
                 s=75,
             )
             for r in sub:
-                ax.annotate(f"s{r['seed']}", (r['training_time_hours'], r['bertscore_f1']), xytext=(4, 4), textcoords='offset points', fontsize=8)
+                ax.annotate(
+                    f"{r['method']} s{r['seed']}",
+                    (r['training_time_hours'], r['bertscore_f1']),
+                    xytext=(4, 4),
+                    textcoords='offset points',
+                    fontsize=8,
+                )
         ax.set_title('Test BERTScore F1 vs Training Wall-Clock Time')
         ax.set_xlabel('Training Wall-Clock Time (Hours)')
         ax.set_ylabel('Held-Out Test BERTScore F1')
@@ -481,7 +500,7 @@ def _generate_plots(consolidated, figures_dir):
         ax.axhline(0.0, color='black', linestyle='--', linewidth=0.9)
         ax.set_title('Quality Gain Over Untuned Base vs Trainable Adapter Parameters')
         ax.set_xlabel('Trainable Parameters (Millions)')
-        ax.set_ylabel('Δ Quality Score (QLoRA − Untuned Base)')
+        ax.set_ylabel(f'Δ Quality Score ({report_method} − Untuned Base)')
         ax.grid(True, alpha=0.3)
         ax.legend(fontsize=8)
         fig.tight_layout()
@@ -538,7 +557,11 @@ def _generate_plots(consolidated, figures_dir):
             for bar, val in zip(bars, means):
                 if val > 0:
                     ax.text(bar.get_x() + bar.get_width() / 2, val, f'{val:.3f}', ha='center', va='bottom', fontsize=8)
-        fig.suptitle('Paired Qwen2.5-1.5B vs Qwen2.5-3B Comparison (Mean ± Std Across Completed Seeds)', fontsize=12)
+        fig.suptitle(
+            f'Paired Qwen2.5-1.5B vs Qwen2.5-3B {report_method} Comparison '
+            '(Mean ± Std Across Completed Seeds)',
+            fontsize=12,
+        )
         fig.tight_layout()
         p4 = figures_dir / 'paired_15b_vs_3b_metrics.png'
         fig.savefig(p4, dpi=150)
@@ -555,10 +578,25 @@ def _generate_plots(consolidated, figures_dir):
             ls = ['-', '--', ':'][max(0, (m['seed'] - 1) % 3)]
             pts = [x for x in m['training'].get('train_loss', []) if isinstance(x, dict)]
             if pts:
-                ax1.plot([x['step'] for x in pts], [x['loss'] for x in pts], color=c, linestyle=ls, alpha=0.85, label=f"{mid.split('/')[-1]} s{m['seed']}")
+                ax1.plot(
+                    [x['step'] for x in pts],
+                    [x['loss'] for x in pts],
+                    color=c,
+                    linestyle=ls,
+                    alpha=0.85,
+                    label=f"{mid.split('/')[-1]} {m.get('method', 'qlora')} s{m['seed']}",
+                )
             vpts = [x for x in m['training'].get('response_only_validation_loss', []) if isinstance(x, dict)]
             if vpts:
-                ax2.plot([x['step'] for x in vpts], [x['loss'] for x in vpts], marker='o', color=c, linestyle=ls, alpha=0.85, label=f"{mid.split('/')[-1]} s{m['seed']}")
+                ax2.plot(
+                    [x['step'] for x in vpts],
+                    [x['loss'] for x in vpts],
+                    marker='o',
+                    color=c,
+                    linestyle=ls,
+                    alpha=0.85,
+                    label=f"{mid.split('/')[-1]} {m.get('method', 'qlora')} s{m['seed']}",
+                )
         ax1.set_title('Response-Only Training Loss')
         ax1.set_xlabel('Optimizer Step')
         ax1.set_ylabel('Loss')
@@ -979,7 +1017,7 @@ def build_report(
         f"- **Tables & Registry**: `artifacts/registry/runs.json`, `artifacts/registry/metrics.json`, `artifacts/registry/results.csv`, `{rep_dir / 'results.json'}`, `{rep_dir / 'results.csv'}`, `{tables_dir / 'summary_aggregates.csv'}`",
     ]
 
-    (rep_dir / 'report.md').write_text('\n'.join(lines) + '\n')
+    (rep_dir / 'report.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
 
     if _emit_per_method and not method_filter:
         for m_name in methods_present:

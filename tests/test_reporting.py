@@ -5,6 +5,7 @@ from pathlib import Path
 
 from qlora_bench.metrics import atomic_json, initial_metrics
 from qlora_bench.reporting import aggregate, build_report, validate_metrics
+from qlora_bench.config import load_config
 
 
 class TestReporting(unittest.TestCase):
@@ -72,17 +73,28 @@ class TestReporting(unittest.TestCase):
                 'rougeL': 0.28,
             })
 
-            for method in ('qlora', 'lora'):
+            benchmark_cfg = load_config('configs/benchmark.yaml')
+            for method in ('qlora', 'lora', 'adalora'):
                 rid = f'qwen25-15b-{method}-seed-1'
-                m = initial_metrics(rid, 'Qwen/Qwen2.5-1.5B', 1, split_manifest='abc', method=method)
+                m = initial_metrics(
+                    rid,
+                    'Qwen/Qwen2.5-1.5B',
+                    1,
+                    split_manifest='abc',
+                    method=method,
+                    method_cfg=benchmark_cfg.get(method),
+                    total_steps=2253 if method == 'adalora' else None,
+                )
                 m['status'] = 'completed'
                 m['evaluation'].update({'bertscore_f1': 0.89, 'rougeL': 0.34})
                 validate_metrics(m)
                 atomic_json(runs / method / rid / 'metrics.json', m)
 
             consolidated = build_report(runs_dir=str(runs), registry_dir=str(reg), reports_dir=str(rep))
-            self.assertEqual(consolidated['completed_runs'], 2)
-            self.assertEqual(consolidated['methods'], ['lora', 'qlora'])
+            self.assertEqual(consolidated['completed_runs'], 3)
+            self.assertEqual(consolidated['methods'], ['adalora', 'lora', 'qlora'])
+            self.assertTrue((rep / 'adalora' / 'report.md').exists())
+            self.assertIn('AdaLoRA Benchmark Report', (rep / 'adalora' / 'report.md').read_text(encoding='utf-8'))
             self.assertTrue((rep / 'qlora' / 'report.md').exists())
             self.assertTrue((rep / 'lora' / 'report.md').exists())
             reg_runs = json.loads((reg / 'runs.json').read_text())['runs']

@@ -34,6 +34,7 @@ def main():
     t.add_argument('--max-steps', type=int)
     t.add_argument('--data-dir', default='artifacts/data')
     t.add_argument('--output-root', default='artifacts/runs')
+    t.add_argument('--config', default='configs/benchmark.yaml')
     t.add_argument('--resume', action='store_true')
 
     e = sub.add_parser('evaluate')
@@ -44,6 +45,7 @@ def main():
     e.add_argument('--limit', type=int)
     e.add_argument('--split-path', default='artifacts/data/split_manifest.json')
     e.add_argument('--output-root', default='artifacts/runs')
+    e.add_argument('--config', default='configs/benchmark.yaml')
 
     s = sub.add_parser('score-predictions')
     s.add_argument('path')
@@ -70,18 +72,51 @@ def main():
     if args.cmd == 'validate-config':
         from .config import load_config
         cfg = load_config(args.config)
-        print(json.dumps({'valid': True, 'models': [m['id'] for m in cfg['models']], 'seeds': cfg['seeds']}, indent=2))
+        print(json.dumps({
+            'valid': True,
+            'models': [m['id'] for m in cfg['models']],
+            'seeds': cfg['seeds'],
+            'methods': [name for name in ('qlora', 'adalora') if name in cfg],
+        }, indent=2))
     elif args.cmd == 'prepare-data':
         from .data import prepare_data
         prepare_data(args.output, args.seed)
     elif args.cmd == 'init-run':
         method = args.method.lower()
+        from .config import load_config
+        cfg = load_config('configs/benchmark.yaml')
+        if method not in cfg:
+            raise SystemExit(f'Method {method!r} is not configured')
+        training_cfg = cfg['training']
+        split_path = Path('artifacts/data/split_manifest.json')
+        total_steps = None
+        if split_path.exists():
+            parts = json.loads(split_path.read_text())['split_indices']
+            examples_per_update = training_cfg['micro_batch_size'] * training_cfg['gradient_accumulation_steps']
+            total_steps = (
+                (len(parts['train']) + examples_per_update - 1) // examples_per_update
+            ) * training_cfg['epochs']
         path = resolve_run_dir(args.output_root, args.run_id, method=method)
         if path.exists():
             raise SystemExit(f'Will not overwrite existing run: {path}')
         path.mkdir(parents=True)
-        m = initial_metrics(args.run_id, args.model, args.seed, method=method)
+        m = initial_metrics(
+            args.run_id,
+            args.model,
+            args.seed,
+            method=method,
+            method_cfg=cfg[method],
+            total_steps=total_steps,
+        )
         atomic_json(path / 'metrics.json', m)
+        atomic_json(path / 'config.json', {
+            'model_id': args.model,
+            'method': method,
+            'seed': args.seed,
+            'total_steps': total_steps,
+            'method_settings': cfg[method],
+            'training_settings': training_cfg,
+        })
         (path / 'train_log.jsonl').touch()
         upsert_registry_run(
             Path(args.registry_dir) / 'runs.json',
@@ -110,6 +145,7 @@ def main():
             max_steps=args.max_steps,
             resume=args.resume,
             method=args.method,
+            config_path=args.config,
         )
     elif args.cmd == 'evaluate':
         from .evaluate import evaluate
@@ -123,6 +159,7 @@ def main():
                     output_root=args.output_root,
                     limit=args.limit,
                     method=args.method,
+                    config_path=args.config,
                 ),
                 indent=2,
             )

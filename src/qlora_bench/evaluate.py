@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .formatting import format_example, tokenize_example
 from .metrics import atomic_json, resolve_run_dir, utcnow, write_artifact_manifest
-from .model import load_qlora_model
+from .model import load_peft_model
 
 
 class _TTFTStreamer:
@@ -38,21 +38,30 @@ def evaluate(
     limit=None,
     warmup_examples=2,
     method=None,
+    config_path='configs/benchmark.yaml',
 ):
     import torch
     from bert_score import score as bert_score
     from datasets import load_dataset
     from rouge_score import rouge_scorer
     from transformers import AutoTokenizer
+    from .config import load_config
 
+    config = load_config(config_path)
+    resolved_method = (method or ('base' if (not adapter_path and run_id.startswith('base')) else 'qlora')).lower()
+    loader_method = 'qlora' if resolved_method == 'base' else resolved_method
+    method_cfg = config.get(loader_method)
+    if method_cfg is None:
+        raise ValueError(f'Method {loader_method!r} is not configured in configs/benchmark.yaml')
+    evaluation_cfg = config['evaluation']
     manifest = json.loads(Path(split_path).read_text())
-    full_ds = load_dataset('databricks/databricks-dolly-15k', split='train')
+    full_ds = load_dataset(config['dataset']['id'], split='train')
     ds = full_ds.select(manifest['split_indices']['test'])
     if limit:
         ds = ds.select(range(min(limit, len(ds))))
 
     tokenizer = AutoTokenizer.from_pretrained(model_id)
-    model = load_qlora_model(model_id, training=False)
+    model = load_peft_model(model_id, method=loader_method, method_cfg=method_cfg, training=False)
     if adapter_path:
         from peft import PeftModel
         model = PeftModel.from_pretrained(model, adapter_path)
@@ -76,7 +85,6 @@ def evaluate(
     loss_sum = 0.0
     response_token_count = 0
 
-    resolved_method = (method or ('base' if (not adapter_path and run_id.startswith('base')) else 'qlora')).lower()
     out = resolve_run_dir(output_root, run_id, method=resolved_method)
     out.mkdir(parents=True, exist_ok=True)
     pred_path = out / 'predictions.jsonl'
@@ -111,8 +119,8 @@ def evaluate(
             with torch.inference_mode():
                 ids = model.generate(
                     **inp,
-                    max_new_tokens=128,
-                    do_sample=False,
+                    max_new_tokens=evaluation_cfg['max_new_tokens'],
+                    do_sample=evaluation_cfg['do_sample'],
                     pad_token_id=tokenizer.eos_token_id,
                     streamer=streamer,
                 )
@@ -123,7 +131,7 @@ def evaluate(
             gen_tok = int(ids.shape[1] - inp['input_ids'].shape[1])
             text = tokenizer.decode(ids[0][inp['input_ids'].shape[1]:], skip_special_tokens=True).strip()
 
-            tok = tokenize_example(ex, tokenizer, 512)
+            tok = tokenize_example(ex, tokenizer, config['dataset']['max_sequence_length'])
             labels = torch.tensor([tok['labels']], device=model.device)
             inputs = torch.tensor([tok['input_ids']], device=model.device)
             with torch.inference_mode():
@@ -172,9 +180,9 @@ def evaluate(
     scores = [scorer.score(r, p) for p, r in zip(preds, refs)]
     response_loss = loss_sum / response_token_count if response_token_count else None
     decoding_cfg = {
-        'batch_size': 1,
-        'max_new_tokens': 128,
-        'do_sample': False,
+        'batch_size': evaluation_cfg['batch_size'],
+        'max_new_tokens': evaluation_cfg['max_new_tokens'],
+        'do_sample': evaluation_cfg['do_sample'],
         'warmup_examples': len(val_indices),
     }
     metrics = {
