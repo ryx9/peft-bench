@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "run_id": "pilot-qwen25-15b-ia3-s1",
+  "model_id": "Qwen/Qwen2.5-1.5B",
+  "split": "test",
+  "n": 5,
+  "measured_at": "2026-12-18T15:35:39.037205+00:00",
+  "bertscore_precision": 0.8869653940200806,
+  "bertscore_recall": 0.8773285150527954,
+  "bertscore_f1": 0.8813179135322571,
+  "rouge1": 0.38880341734808865,
+  "rouge2": 0.25299262070419565,
+  "rougeL": 0.2627368822723758,
+  "response_only_loss": 1.921790856556751,
+  "perplexity": 6.83318477199834,
+  "mean_latency_ms": 3726.7486447999772,
+  "mean_ttft_ms": 83.78604739996263,
+  "mean_generation_tokens_per_second": 15.08016916526346,
+  "decoding": {
+    "batch_size": 1,
+    "max_new_tokens": 128,
+    "do_sample": false,
+    "warmup_examples": 2
+  }
+}
