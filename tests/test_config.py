@@ -11,6 +11,8 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(cfg['seeds'], [1])
         self.assertEqual(cfg['qlora']['quant_type'], 'nf4')
         self.assertTrue(cfg['qlora']['double_quant'])
+        self.assertEqual(cfg['ia3']['target_modules'], ['k_proj', 'v_proj', 'down_proj'])
+        self.assertEqual(cfg['ia3']['feedforward_modules'], ['down_proj'])
         self.assertEqual(cfg['training']['micro_batch_size'] * cfg['training']['gradient_accumulation_steps'], cfg['training']['effective_batch_size'])
 
 

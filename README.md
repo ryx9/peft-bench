@@ -1,6 +1,6 @@
-# QLoRA benchmark
+# PEFT benchmark: QLoRA and IA3
 
-Reproducible QLoRA-only SFT benchmark for Qwen2.5-1.5B and Qwen2.5-3B on Dolly 15K. The experiment uses 4-bit NF4, double quantization, FP16 compute, rank 8, alpha 16, dropout 0.05, q/k/v/o projections, seed 1 per model (narrowed from 3 seeds per model by project owner directive), and a fixed 80/10/10 split. Data is CC BY-SA 3.0; see `artifacts/data/ATTRIBUTION.txt` and the dataset card before redistribution.
+Reproducible QLoRA and IA3 SFT benchmarks for Qwen2.5-1.5B and Qwen2.5-3B on Dolly 15K. QLoRA uses 4-bit NF4, double quantization, FP16 compute, rank 8, alpha 16, dropout 0.05, and q/k/v/o projections. IA3 uses the same quantization and dataset controls, with `k_proj`, `v_proj`, and `down_proj` targets. Both use seed 1 per model and the fixed 80/10/10 split. Data is CC BY-SA 3.0; see `artifacts/data/ATTRIBUTION.txt` and the dataset card before redistribution.
 
 ## Setup
 
@@ -35,8 +35,12 @@ Run IDs are immutable and existing directories are never overwritten. Retries ne
 
 Colab's `run` command creates and releases a fresh VM; it is not a durable job scheduler. Keep records and checkpoints in persistent storage (Google Drive), and verify retrieved `metrics.json`, `eval_metrics.json`, and checkpoints. Disconnected or partial runs remain incomplete until explicitly resumed and finished. The installed CLI version used was `0.8.1`.
 
+## Kaggle IA3 notebook
+
+Open [`notebooks/ia3_kaggle.ipynb`](notebooks/ia3_kaggle.ipynb) in Kaggle with GPU and Internet enabled. The notebook runs the repository CLI against the fixed split, starting with the required two-step training and five-example evaluation pilot. Push the IA3 code to a GitHub branch first, then set `REPO_REF` in the notebook to that branch; Kaggle cannot read uncommitted local changes. After the pilot succeeds, enable full runs. Run one model per Kaggle session, then download `/kaggle/working/ia3-artifacts/ia3-results.zip` before the session ends.
+
 ## Reproduction and artifacts
 
 `configs/benchmark.yaml` is the shared benchmark configuration. `configs/prompt_template.txt` holds the single versioned prompt template. Each run writes atomic `metrics.json`, append-only `train_log.jsonl`, a config, checkpoint, and evaluation predictions/metrics. The run schema is `schemas/metrics.schema.json`. Report aggregates never overwrite raw run metrics. Missing metrics remain null and appear as missing, not zero.
 
-Measured benchmark results (untuned baselines, pilots, and completed QLoRA seed-1 runs for `Qwen/Qwen2.5-1.5B` and `Qwen/Qwen2.5-3B`) are summarized in [`docs/results.md`](docs/results.md) with full analysis and figures in [`artifacts/reports/report.md`](artifacts/reports/report.md). Heavy LoRA checkpoints and trainer states remain excluded from git via `.gitignore`.
+Measured QLoRA results (untuned baselines, pilots, and completed seed-1 runs for `Qwen/Qwen2.5-1.5B` and `Qwen/Qwen2.5-3B`) are summarized in [`docs/results.md`](docs/results.md) with full analysis and figures in [`artifacts/reports/report.md`](artifacts/reports/report.md). The separate IA3 pilot and full benchmark runs are stored in [`artifacts/runs/ia3`](artifacts/runs/ia3) and summarized in [`artifacts/reports/ia3/report.md`](artifacts/reports/ia3/report.md); the combined registry includes both methods. Heavy adapter checkpoints and Trainer states remain excluded from git via `.gitignore`.

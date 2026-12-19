@@ -6,7 +6,7 @@ from importlib import metadata as package_metadata
 from pathlib import Path
 
 from .metrics import atomic_json, initial_metrics, resolve_run_dir, utcnow, write_artifact_manifest
-from .model import load_qlora_model
+from .model import load_peft_model
 
 
 def _resolve_model_revision(model, model_id):
@@ -94,8 +94,8 @@ def run_train(model_id, seed, run_id, data_dir='artifacts/data', output_root='ar
                 for k in ('train', 'validation', 'test')
             }
 
-            model = load_qlora_model(model_id)
-            trainable, total = model.qlora_parameter_counts
+            model = load_peft_model(model_id, method=method)
+            trainable, total = model.peft_parameter_counts
             m['adapter']['trainable_parameters'] = trainable
             m['adapter']['trainable_percentage'] = 100.0 * trainable / total
             m['model']['parameters'] = total
@@ -125,12 +125,17 @@ def run_train(model_id, seed, run_id, data_dir='artifacts/data', output_root='ar
                 'test_examples': len(parts['test']),
             })
 
+            learning_rate = 0.0002
+            if method == 'ia3':
+                from .config import load_config
+                learning_rate = load_config('configs/benchmark.yaml')['ia3']['learning_rate']
+
             args = TrainingArguments(
                 output_dir=str(root / 'trainer'),
                 num_train_epochs=3,
                 per_device_train_batch_size=1,
                 gradient_accumulation_steps=16,
-                learning_rate=2e-4,
+                learning_rate=learning_rate,
                 logging_steps=10,
                 save_strategy='steps',
                 save_steps=100,

@@ -149,7 +149,7 @@ def _discover_baselines(runs_dir):
         data = dict(data)
         data['model_id'] = model_id
         data['method'] = 'base'
-        data['_artifact_path'] = str(p.parent)
+        data['_artifact_path'] = p.parent.as_posix()
         baselines[model_id] = data
     return baselines
 
@@ -203,7 +203,7 @@ def aggregate(
         run_method = _infer_method(m, metrics_path=p, runs_dir=runs_dir)
         if method_filter and run_method != method_filter:
             continue
-        m['_artifact_path'] = str(p.parent)
+        m['_artifact_path'] = p.parent.as_posix()
         m['method'] = run_method
         phase = m.get('phase', 'pilot' if m['run_id'].startswith('pilot-') else 'benchmark')
         m['phase'] = phase
@@ -389,7 +389,16 @@ def _generate_plots(consolidated, figures_dir):
     baselines = consolidated['baselines']
 
     colors = {'Qwen/Qwen2.5-1.5B': '#1f77b4', 'Qwen/Qwen2.5-3B': '#d62728'}
-    labels = {'Qwen/Qwen2.5-1.5B': 'Qwen2.5-1.5B QLoRA', 'Qwen/Qwen2.5-3B': 'Qwen2.5-3B QLoRA'}
+    methods_by_model = defaultdict(set)
+    for run in runs:
+        methods_by_model[run['model']['id']].add(run.get('method', 'qlora'))
+    labels = {
+        model_id: (
+            f"{model_id.split('/')[-1]} "
+            + " / ".join(_format_method_label(method) for method in sorted(methods))
+        )
+        for model_id, methods in methods_by_model.items()
+    }
 
     # 1. BERTScore F1 vs Peak VRAM (allocated and reserved)
     pts_vram = [r for r in flat if r.get('bertscore_f1') is not None and r.get('peak_vram_allocated_mb') is not None]
@@ -481,7 +490,7 @@ def _generate_plots(consolidated, figures_dir):
         ax.axhline(0.0, color='black', linestyle='--', linewidth=0.9)
         ax.set_title('Quality Gain Over Untuned Base vs Trainable Adapter Parameters')
         ax.set_xlabel('Trainable Parameters (Millions)')
-        ax.set_ylabel('Δ Quality Score (QLoRA − Untuned Base)')
+        ax.set_ylabel('Δ Quality Score (Adapter − Untuned Base)')
         ax.grid(True, alpha=0.3)
         ax.legend(fontsize=8)
         fig.tight_layout()
@@ -618,7 +627,7 @@ def _build_qualitative_section(runs_dir, consolidated):
         return ['Qualitative comparison requires saved `predictions.jsonl` from both untuned baselines and completed 1.5B/3B adapter runs. Current qualitative samples are incomplete because not all runs have finished.']
 
     def load_rows(path):
-        return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
+        return [json.loads(line) for line in Path(path).read_text(encoding='utf-8').splitlines() if line.strip()]
 
     r15_path = Path(completed_15[0]['_artifact_path']) / 'predictions.jsonl'
     r3_path = Path(completed_3[0]['_artifact_path']) / 'predictions.jsonl'
@@ -791,6 +800,7 @@ def build_report(
         '- **Dataset & Split**: `databricks/databricks-dolly-15k` (CC BY-SA 3.0), shuffled with fixed seed `2025` into 80% train / 10% validation / 10% test (`12,009 / 1,501 / 1,501` examples). Split manifest hashes are verified across runs.',
         '- **Prompt & Masking**: Single template (`configs/prompt_template.txt`) including context only when present; max sequence length 512 tokens; prompt and padding tokens masked with `-100` so SFT loss and validation loss are computed on response tokens only.',
         '- **QLoRA Configuration**: 4-bit NF4 (`bitsandbytes`), double quantization enabled, FP16 compute dtype, LoRA rank `r=8`, `alpha=16`, `dropout=0.05`, target modules `["q_proj", "k_proj", "v_proj", "o_proj"]`, gradient checkpointing enabled, microbatch size 1, gradient accumulation 16 (effective batch 16), 3 epochs, `paged_adamw_8bit`, learning rate `2e-4`.',
+        '- **IA3 Configuration**: 4-bit NF4 (`bitsandbytes`), double quantization enabled, FP16 compute dtype, target modules `["k_proj", "v_proj", "down_proj"]`, feed-forward module `["down_proj"]`, gradient checkpointing enabled, microbatch size 1, gradient accumulation 16 (effective batch 16), 3 epochs, `paged_adamw_8bit`, learning rate `1e-3`.',
         '- **Evaluation Protocol**: Greedy decoding (`do_sample=False`, `batch_size=1`, `max_new_tokens=128`) on all 1,501 held-out test examples, evaluated with English BERTScore, ROUGE-1/2/L, response-only test loss, perplexity, latency, TTFT, and generation tokens/s. Each adapter is compared against its own untuned base checkpoint (`Δ = Adapter − Base`).',
         '',
         '## 4. Execution Environment',
@@ -979,7 +989,7 @@ def build_report(
         f"- **Tables & Registry**: `artifacts/registry/runs.json`, `artifacts/registry/metrics.json`, `artifacts/registry/results.csv`, `{rep_dir / 'results.json'}`, `{rep_dir / 'results.csv'}`, `{tables_dir / 'summary_aggregates.csv'}`",
     ]
 
-    (rep_dir / 'report.md').write_text('\n'.join(lines) + '\n')
+    (rep_dir / 'report.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
 
     if _emit_per_method and not method_filter:
         for m_name in methods_present:

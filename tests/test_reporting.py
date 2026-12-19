@@ -4,10 +4,53 @@ import unittest
 from pathlib import Path
 
 from qlora_bench.metrics import atomic_json, initial_metrics
-from qlora_bench.reporting import aggregate, build_report, validate_metrics
+from qlora_bench.reporting import _build_qualitative_section, aggregate, build_report, validate_metrics
 
 
 class TestReporting(unittest.TestCase):
+    def test_qualitative_report_reads_utf8_predictions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            runs_dir = root / 'runs'
+            baseline_15 = runs_dir / 'base' / 'base-qwen25-15b'
+            baseline_3 = runs_dir / 'base' / 'base-qwen25-3b'
+            adapter_15 = runs_dir / 'ia3' / 'qwen25-15b-ia3-seed-1'
+            adapter_3 = runs_dir / 'ia3' / 'qwen25-3b-ia3-seed-1'
+            rows = [
+                {'instruction': 'Explain this symbol 🧪', 'reference': 'A test tube.', 'prediction': 'A test tube.'},
+                {'instruction': 'Explain this symbol 🚀', 'reference': 'A rocket.', 'prediction': 'A rocket.'},
+            ]
+            for directory in (baseline_15, baseline_3, adapter_15, adapter_3):
+                directory.mkdir(parents=True)
+                (directory / 'predictions.jsonl').write_text(
+                    ''.join(json.dumps(row, ensure_ascii=False) + '\n' for row in rows),
+                    encoding='utf-8',
+                )
+
+            consolidated = {
+                'baselines': {
+                    'Qwen/Qwen2.5-1.5B': {'_artifact_path': str(baseline_15)},
+                    'Qwen/Qwen2.5-3B': {'_artifact_path': str(baseline_3)},
+                },
+                'runs': [
+                    {'run_id': 'qwen25-15b-ia3-seed-1', 'phase': 'benchmark', 'status': 'completed', 'method': 'ia3', 'seed': 1, 'model': {'id': 'Qwen/Qwen2.5-1.5B'}, '_artifact_path': str(adapter_15)},
+                    {'run_id': 'qwen25-3b-ia3-seed-1', 'phase': 'benchmark', 'status': 'completed', 'method': 'ia3', 'seed': 1, 'model': {'id': 'Qwen/Qwen2.5-3B'}, '_artifact_path': str(adapter_3)},
+                ],
+            }
+
+            section = _build_qualitative_section(runs_dir, consolidated)
+            self.assertTrue(any('🧪' in line for line in section))
+
+    def test_ia3_metrics_keep_unsupported_lora_fields_null(self):
+        metrics = initial_metrics('qwen25-15b-ia3-seed-1', 'Qwen/Qwen2.5-1.5B', 1, method='ia3')
+        self.assertEqual(metrics['quantization']['method'], 'IA3')
+        self.assertEqual(metrics['quantization']['quant_type'], 'nf4')
+        self.assertIsNone(metrics['adapter']['rank'])
+        self.assertIsNone(metrics['adapter']['alpha'])
+        self.assertIsNone(metrics['adapter']['dropout'])
+        self.assertEqual(metrics['adapter']['feedforward_modules'], ['down_proj'])
+        self.assertEqual(metrics['training']['learning_rate'], 0.001)
+
     def test_schema_validation_and_missing_runs_reporting(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
