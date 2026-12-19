@@ -1,5 +1,5 @@
 import unittest
-from qlora_bench.data import split_indices
+from prompt_tuning_bench.data import split_indices
 
 
 class TestDataSplit(unittest.TestCase):

@@ -12,22 +12,21 @@ models:
   - id: Qwen/Qwen2.5-3B
     label: 3B
 seeds: [1]
-qlora:
-  bits: 4
-  quant_type: nf4
-  double_quant: true
+prompt_tuning:
+  # Prompt Tuning (Lester et al., 2021): 20 learned virtual-token embeddings prepended to the input.
+  # Virtual tokens are ADDED on top of the 512-token text budget (text/labels are unchanged).
+  bits: 4                    # 4 = NF4 base (same precision as the untuned baselines); null = FP16 base
   compute_dtype: float16
-  rank: 8
-  alpha: 16
-  dropout: 0.05
-  target_modules: [q_proj, k_proj, v_proj, o_proj]
+  num_virtual_tokens: 20
+  init: text                 # text | random
+  init_text: "Below is an instruction that describes a task. Write a response that appropriately completes the request."
+  learning_rate: 0.03        # soft prompts need a much higher LR than LoRA (2e-4); validate in the 2-step pilot + short run
+  optimizer: adamw_torch     # only ~31k-41k trainable params; no need for paged 8-bit AdamW
 training:
   epochs: 3
   micro_batch_size: 1
   effective_batch_size: 16
   gradient_accumulation_steps: 16
-  learning_rate: 0.0002
-  optimizer: paged_adamw_8bit
   gradient_checkpointing: true
 evaluation:
   max_new_tokens: 128

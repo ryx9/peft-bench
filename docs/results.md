@@ -1,27 +1,25 @@
 # Results
 
-The QLoRA-only SFT benchmark comparing `Qwen/Qwen2.5-1.5B` and `Qwen/Qwen2.5-3B` (base checkpoints, 4-bit NF4, rank 8, alpha 16, 3 epochs, seed 1 per model) on `databricks/databricks-dolly-15k` (fixed `12,009 / 1,501 / 1,501` train/validation/test split, hash `0ca4b57d6b39d03eec71aad582af5807cb22a54e8ba7ca91767614faed637a52`) has completed on Google Colab Tesla T4 GPUs.
+Prompt Tuning (20 virtual tokens, frozen 4-bit NF4 base, 3 epochs, seed 1 per model) on `databricks/databricks-dolly-15k` (fixed `12,009 / 1,501 / 1,501` train/validation/test split) was trained on Kaggle T4 GPUs and evaluated on the full held-out test set (`n = 1,501`, greedy decoding). Both runs completed with status `completed` and passed `validate-metrics`.
 
-Full report, training curves, visual comparisons, qualitative examples, and reproducibility metadata are generated in [`artifacts/reports/qlora/report.md`](../artifacts/reports/qlora/report.md) (and mirrored in the combined [`artifacts/reports/report.md`](../artifacts/reports/report.md), with machine-readable outputs in [`artifacts/reports/qlora/results.json`](../artifacts/reports/qlora/results.json), [`artifacts/reports/qlora/results.csv`](../artifacts/reports/qlora/results.csv), and [`artifacts/reports/qlora/tables/summary_aggregates.csv`](../artifacts/reports/qlora/tables/summary_aggregates.csv)).
+## Summary (Held-Out Test Set)
 
-## Summary (Held-Out Test Set, `n = 1,501`, Greedy Decoding)
+| Run ID | Model | BERTScore F1 | ΔBERTScore F1 | ROUGE-L | ΔROUGE-L | Response Loss | Perplexity |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `base-qwen25-15b` | `Qwen/Qwen2.5-1.5B` | 0.8782 | — | 0.2840 | — | N/A (missing) | N/A (missing) |
+| `qwen25-15b-prompt-tuning-seed-1` | `Qwen/Qwen2.5-1.5B` | 0.8829 | +0.0047 | 0.3273 | +0.0433 | 1.7759 | 5.906 |
+| `base-qwen25-3b` | `Qwen/Qwen2.5-3B` | 0.8760 | — | 0.2834 | — | 1.7792 | 5.9249 |
+| `qwen25-3b-prompt-tuning-seed-1` | `Qwen/Qwen2.5-3B` | 0.8856 | +0.0096 | 0.3401 | +0.0567 | 1.6706 | 5.315 |
 
-| Run ID | Model | Phase | BERTScore F1 | ΔBERTScore F1 | ROUGE-L | ΔROUGE-L | Response Loss | Perplexity |
-|---|---|---|---:|---:|---:|---:|---:|---:|
-| `base-qwen25-15b` | `Qwen/Qwen2.5-1.5B` | baseline | 0.8782 | — | 0.2840 | — | N/A (missing) | N/A (missing) |
-| `qwen25-15b-qlora-seed-1` | `Qwen/Qwen2.5-1.5B` | benchmark (`seed=1`) | 0.8874 | +0.0092 | 0.3503 | +0.0664 | 1.7563 | 5.7912 |
-| `base-qwen25-3b` | `Qwen/Qwen2.5-3B` | baseline | 0.8760 | — | 0.2834 | — | 1.7792 | 5.9249 |
-| `qwen25-3b-qlora-seed-1` | `Qwen/Qwen2.5-3B` | benchmark (`seed=1`) | 0.8906 | +0.0146 | 0.3628 | +0.0794 | 1.6571 | 5.2440 |
+## Training cost
 
-## Resource & Efficiency Summary (`Tesla T4`, `14912.7 MiB`)
+| Run ID | Trainable Params | Trainable % | Train Time (h) | Peak Alloc / Reserved VRAM (MB) | Final validation loss |
+|---|---:|---:|---:|---:|---:|
+| `qwen25-15b-prompt-tuning-seed-1` | 30,720 | 0.0035% | 3.67 | 7782 / 12926 | 1.791 |
+| `qwen25-3b-prompt-tuning-seed-1` | 40,960 | 0.0024% | 5.17 | 8818 / 14262 | 1.691 |
 
-| Run ID | Trainable Params | Trainable % | Adapter Size (MB) | Peak Alloc / Reserved VRAM (MB) | Train Time (h) | Train tok/s | Inf Latency (ms) | TTFT (ms) | Inf tok/s |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `qwen25-15b-qlora-seed-1` | 2,179,072 | 0.245% | 19.25 | 7538.5 / 12980.0 | 5.40 | 329.6 | 4902.2 | 100.0 | 12.04 |
-| `qwen25-3b-qlora-seed-1` | 3,686,400 | 0.217% | 25.01 | 8576.8 / 13854.0 | 6.83 | 260.6 | 5937.4 | 136.8 | 9.74 |
+## Notes
 
-## Key Takeaways & Scope Note
-
-- Both QLoRA models improved over their respective untuned base checkpoints on BERTScore F1 and ROUGE-L (`Qwen2.5-3B` also reduced held-out response-only test loss by `-0.1221` and perplexity by `-0.6809` vs `base-qwen25-3b`; `base-qwen25-15b` predated response-loss logging so those fields remain unmeasured/`null`).
-- Scaling from `Qwen2.5-1.5B` to `Qwen2.5-3B` improved test BERTScore F1 (`0.8906` vs `0.8874`), ROUGE-L (`0.3628` vs `0.3503`), and response-only loss (`1.6571` vs `1.7563`), at the cost of `+26.5%` training wall-clock time (`6.83 h` vs `5.40 h`), `+13.8%` peak allocated VRAM (`8576.8` vs `7538.5 MB`), and `+21.1%` mean inference latency (`5937.4` vs `4902.2 ms`).
-- Per project owner directive, the active matrix in [`configs/benchmark.yaml`](../configs/benchmark.yaml) uses 1 seed per model (`seeds: [1]`, `n = 1`), so cross-seed standard deviation is unmeasured.
+- Both models improved over their untuned base on BERTScore F1 and ROUGE-L; the 3B model also reduced test loss by 0.1086 and perplexity by about 0.61 versus `base-qwen25-3b` (the 1.5B base predates response-loss logging, so its loss stays unmeasured).
+- Only the 20 soft-prompt embeddings are trained, so the adapter file is far smaller than any weight-adapter method. The recorded adapter size in each `metrics.json` counts the tokenizer files saved next to it and overstates the real size; use `adapter_model.safetensors` (about 0.12 MB for 1.5B and 0.16 MB for 3B).
+- Per project owner directive the matrix uses 1 seed per model (`seeds: [1]`), so cross-seed standard deviation is unmeasured.

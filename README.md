@@ -1,42 +1,57 @@
-# QLoRA benchmark
+# Prompt Tuning benchmark
 
-Reproducible QLoRA-only SFT benchmark for Qwen2.5-1.5B and Qwen2.5-3B on Dolly 15K. The experiment uses 4-bit NF4, double quantization, FP16 compute, rank 8, alpha 16, dropout 0.05, q/k/v/o projections, seed 1 per model (narrowed from 3 seeds per model by project owner directive), and a fixed 80/10/10 split. Data is CC BY-SA 3.0; see `artifacts/data/ATTRIBUTION.txt` and the dataset card before redistribution.
+Reproducible Prompt Tuning (Lester et al., 2021) SFT benchmark for Qwen2.5-1.5B and Qwen2.5-3B on Dolly 15K. A frozen base model (4-bit NF4 by default) is adapted by learning 20 virtual-token embeddings (about 31k trainable parameters for 1.5B and 41k for 3B). The experiment uses seed 1 per model (narrowed from 3 seeds per model by project owner directive) and a fixed 80/10/10 split. Data is CC BY-SA 3.0; see `artifacts/data/ATTRIBUTION.txt` and the dataset card before redistribution.
+
+All settings live in `configs/benchmark.yaml` (`prompt_tuning:` block):
+
+| Setting | Value |
+|---|---|
+| Virtual tokens | 20, added on top of the 512-token text budget |
+| Initialization | `text` (instruction-style sentence); `random` is also supported |
+| Base precision | 4-bit NF4 (`bits: 4`, same as the untuned baselines); `bits: null` = FP16 |
+| Optimizer / LR | `adamw_torch`, `0.03` (soft prompts need a far larger LR than LoRA) |
+| Training | 3 epochs, microbatch 1, accumulation 16 (effective batch 16), gradient checkpointing |
+| Evaluation | greedy decoding, batch 1, 128 new tokens, all 1,501 test examples |
 
 ## Setup
 
-Use Python 3.10–3.13, a Linux NVIDIA CUDA runtime for training, and Colab CLI for remote execution. The package pins its Python dependencies in `pyproject.toml`.
+Use Python 3.10-3.13 and a Linux NVIDIA CUDA runtime for training. Dependencies are pinned in `pyproject.toml`.
 
 ```sh
 python -m venv .venv
 source .venv/bin/activate
 pip install -e '.[train,report]'
-qlora-bench validate-config
+pt-bench validate-config
 ```
 
-For local data preparation, run `qlora-bench prepare-data`. This downloads Dolly and writes the deterministic split indices, category counts, dataset fingerprint, and split hash to `artifacts/data/split_manifest.json`. Each model's own tokenizer is used for tokenization. Prompt and padding labels are `-100`; only response tokens contribute to SFT loss.
+`pt-bench prepare-data` downloads Dolly and writes the deterministic split to `artifacts/data/split_manifest.json`. The committed manifest must be reused, never regenerated. Each model's own tokenizer is used; prompt and padding labels are `-100`, so only response tokens contribute to the loss.
 
-## Colab workflow
+## Running (Kaggle, GPU T4 x2, Internet on)
 
-Inspect the installed CLI version and authentication/workflow status with `qlora-bench colab-check --dry-run`. Authentication uses the installed Colab CLI's own `colab sessions` flow. No credentials belong in this repository. The CLI's actual script runner accepts arguments after the script path:
+Put the repo in the notebook (upload it as a dataset or clone it) and run from the repo folder:
 
 ```sh
-colab run --gpu T4 scripts/colab_entry.py --mode smoke --model Qwen/Qwen2.5-1.5B --seed 1 --run-id smoke-1
+python scripts/kaggle_entry.py --step install
+python scripts/kaggle_entry.py --step pilot --model Qwen/Qwen2.5-1.5B --gpu 0     # 2-step train + 5-example eval + validate
+python scripts/kaggle_entry.py --step full  --model Qwen/Qwen2.5-1.5B --gpu 0     # 3 epochs + full 1,501-example eval
+python scripts/kaggle_entry.py --step full  --model Qwen/Qwen2.5-3B   --gpu 1     # can run at the same time on the second T4
 ```
 
-The entry point requires `QLORA_REPO_URL` and `QLORA_ARTIFACT_DIR` environment values. The artifact directory must point to durable storage; the script refuses to train without it. It records actual GPU/CUDA/software facts and checks CUDA before model work. Use a storage destination configured in the remote environment; the CLI's `--env` flag is available to pass non-secret location settings. Do not pass access tokens this way.
+Each job is pinned to one GPU so memory and speed figures stay comparable. Use `--step train --resume` to continue an interrupted training run. Copy the lightweight outputs from `/kaggle/working/artifacts/runs/prompt_tuning/<run-id>/` into `artifacts/runs/prompt_tuning/` (never the `trainer/` folder). `scripts/colab_entry.py` is the equivalent entry point for Colab.
 
-After the smoke run succeeds and persistent outputs are verified, prepare one distinct run per model/seed. Example local command:
+The same steps can be run directly, for example:
 
 ```sh
-qlora-bench init-run --model Qwen/Qwen2.5-1.5B --seed 1 --run-id qwen25-15b-s1-attempt1
+pt-bench train --model Qwen/Qwen2.5-1.5B --seed 1 --run-id qwen25-15b-prompt-tuning-seed-1
+pt-bench evaluate --model Qwen/Qwen2.5-1.5B --run-id qwen25-15b-prompt-tuning-seed-1 --adapter artifacts/runs/prompt_tuning/qwen25-15b-prompt-tuning-seed-1/checkpoint
+pt-bench validate-metrics artifacts/runs/prompt_tuning/qwen25-15b-prompt-tuning-seed-1/metrics.json
+pt-bench report
 ```
 
-Run IDs are immutable and existing directories are never overwritten. Retries need a new attempt suffix and registry entry. `qlora-bench train --model MODEL --seed SEED --run-id RUN_ID` is available inside a GPU runtime. `qlora-bench evaluate --model MODEL --run-id RUN_ID --adapter PATH` evaluates the held-out split. Use `qlora-bench aggregate` and `qlora-bench report` to create derived outputs. `qlora-bench validate-metrics PATH` validates a run record.
-
-Colab's `run` command creates and releases a fresh VM; it is not a durable job scheduler. Keep records and checkpoints in persistent storage (Google Drive), and verify retrieved `metrics.json`, `eval_metrics.json`, and checkpoints. Disconnected or partial runs remain incomplete until explicitly resumed and finished. The installed CLI version used was `0.8.1`.
+Run IDs are immutable and existing directories are never overwritten; retries need a new run ID. Untuned baselines (`artifacts/runs/base/`) are evaluated with `pt-bench evaluate --method base`.
 
 ## Reproduction and artifacts
 
-`configs/benchmark.yaml` is the shared benchmark configuration. `configs/prompt_template.txt` holds the single versioned prompt template. Each run writes atomic `metrics.json`, append-only `train_log.jsonl`, a config, checkpoint, and evaluation predictions/metrics. The run schema is `schemas/metrics.schema.json`. Report aggregates never overwrite raw run metrics. Missing metrics remain null and appear as missing, not zero.
+`configs/prompt_template.txt` holds the single versioned prompt template. Each run writes atomic `metrics.json`, append-only `train_log.jsonl`, a config, the soft-prompt checkpoint (`adapter_model.safetensors`, well under 1 MB), and evaluation predictions and metrics. The run schema is `schemas/metrics.schema.json`. Missing metrics stay null and appear as missing, not zero. Checkpoints and trainer state are excluded from git via `.gitignore`.
 
-Measured benchmark results (untuned baselines, pilots, and completed QLoRA seed-1 runs for `Qwen/Qwen2.5-1.5B` and `Qwen/Qwen2.5-3B`) are summarized in [`docs/results.md`](docs/results.md) with full analysis and figures in [`artifacts/reports/report.md`](artifacts/reports/report.md). Heavy LoRA checkpoints and trainer states remain excluded from git via `.gitignore`.
+Results are summarized in [`docs/results.md`](docs/results.md); methodology is in [`docs/methodology.md`](docs/methodology.md).

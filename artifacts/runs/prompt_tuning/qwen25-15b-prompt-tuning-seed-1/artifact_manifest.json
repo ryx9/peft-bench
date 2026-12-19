@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0",
+  "run_id": "qwen25-15b-prompt-tuning-seed-1",
+  "generated_at": "2026-12-19T13:23:12.628166+00:00",
+  "files": [
+    {
+      "path": "config.json",
+      "size_bytes": 408,
+      "sha256": "e06ff9326e50a1f925f87bc1bd22d1a37d4d23b8b727aef150e7e75506c8e034"
+    },
+    {
+      "path": "metrics.json",
+      "size_bytes": 21976,
+      "sha256": "4ee47accbc0edda410050f679fc628f4a2df2f447cf0b6fc8bd3f83225effa9b"
+    },
+    {
+      "path": "train_log.jsonl",
+      "size_bytes": 44210,
+      "sha256": "2aeeb89c5bfb154cbe90e0809bbba5c13e9c3c558d7d4178153461c552a3d9ba"
+    },
+    {
+      "path": "eval_metrics.json",
+      "size_bytes": 752,
+      "sha256": "375cddede49eb5280697d482cbc5961ebbca841ffce0dbf22216ce727841e4ba"
+    },
+    {
+      "path": "predictions.jsonl",
+      "size_bytes": 1118892,
+      "sha256": "a2a7b7ba664a75b9722191fd7233461a878cca56ab5c9fb64ad9a86c6826ee11"
+    },
+    {
+      "path": "checkpoint\\adapter_config.json",
+      "size_bytes": 617,
+      "sha256": "73a018faeac1cc63dd408ce603cd8e32411d3df0c1d3b9446ba31d1d8aee1e46"
+    },
+    {
+      "path": "checkpoint\\adapter_model.safetensors",
+      "size_bytes": 123000,
+      "sha256": "7b25d6743098fe47cb1e2f9809246945ab70da00d6dbf997081a3c2e9fd13d4c"
+    },
+    {
+      "path": "checkpoint\\chat_template.jinja",
+      "size_bytes": 2427,
+      "sha256": "44d5f08f3f72b837eaad09f13a54c1f9f4eb58d75240334548b7fd52a5437fa5"
+    },
+    {
+      "path": "checkpoint\\README.md",
+      "size_bytes": 5181,
+      "sha256": "dd5c4b2aaff2acc69d4f762010a2a59cd61ccf8aae8c0fa7d2a01f6e44d43acb"
+    },
+    {
+      "path": "checkpoint\\tokenizer.json",
+      "size_bytes": 11421892,
+      "sha256": "3fd169731d2cbde95e10bf356d66d5997fd885dd8dbb6fb4684da3f23b2585d8"
+    },
+    {
+      "path": "checkpoint\\tokenizer_config.json",
+      "size_bytes": 697,
+      "sha256": "ddb9f850ca6559a928bb25d511f72e3c6eff81395334a4e0eeec670448333d09"
+    },
+    {
+      "path": "checkpoint\\training_args.bin",
+      "size_bytes": 5329,
+      "sha256": "c8e048f5efbef0df5c4b736c2053dfabe81058a73124c03b609a555f6aaef989"
+    }
+  ]
+}

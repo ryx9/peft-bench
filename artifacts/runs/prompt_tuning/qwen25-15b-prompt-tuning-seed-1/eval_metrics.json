@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "run_id": "qwen25-15b-prompt-tuning-seed-1",
+  "model_id": "Qwen/Qwen2.5-1.5B",
+  "split": "test",
+  "n": 1501,
+  "measured_at": "2026-12-19T00:33:31.114736+00:00",
+  "bertscore_precision": 0.889534592628479,
+  "bertscore_recall": 0.8775830864906311,
+  "bertscore_f1": 0.8828729391098022,
+  "rouge1": 0.3985509606370931,
+  "rouge2": 0.21581585689046312,
+  "rougeL": 0.32726900858058433,
+  "response_only_loss": 1.7758914318048347,
+  "perplexity": 5.905543179609314,
+  "mean_latency_ms": 2891.078926193214,
+  "mean_ttft_ms": 77.57261116924472,
+  "mean_generation_tokens_per_second": 19.754306478156252,
+  "decoding": {
+    "batch_size": 1,
+    "max_new_tokens": 128,
+    "do_sample": false,
+    "warmup_examples": 2
+  }
+}

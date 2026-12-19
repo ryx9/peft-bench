@@ -1,5 +1,5 @@
 import unittest
-from qlora_bench.formatting import tokenize_example
+from prompt_tuning_bench.formatting import tokenize_example
 
 
 class _DummyTokenizer:

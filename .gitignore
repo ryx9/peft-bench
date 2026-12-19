@@ -14,3 +14,18 @@ artifacts/runs/**/smoke-*/
 *.bin
 *.pt
 *.pth
+presentation_summary.md
+# Kaggle download copies (the real runs live in artifacts/runs/prompt_tuning/)
+/results/
+/results.zip
+*.zip
+
+# Local tooling, secrets and OS junk
+.claude/
+.env
+.env.*
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db

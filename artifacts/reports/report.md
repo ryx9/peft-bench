@@ -1,17 +1,17 @@
-# QLoRA Benchmark Report: Qwen2.5-1.5B vs Qwen2.5-3B on Dolly 15K
+# Prompt Tuning Benchmark Report: Qwen2.5-1.5B vs Qwen2.5-3B on Dolly 15K
 
-_Generated at 2026-12-17T17:03:22.521918+00:00 from validated run artifacts._
+_Generated at 2026-12-19T13:23:28.759150+00:00 from validated run artifacts._
 
 ## 1. Executive Summary
 
-- **Methods Covered**: `qlora` on `Qwen/Qwen2.5-1.5B` and `Qwen/Qwen2.5-3B` (base checkpoints) with `databricks/databricks-dolly-15k` (80/10/10 split; configured seeds: `[1]`).
+- **Methods Covered**: `prompt_tuning` on `Qwen/Qwen2.5-1.5B` and `Qwen/Qwen2.5-3B` (base checkpoints) with `databricks/databricks-dolly-15k` (80/10/10 split; configured seeds: `[1]`).
 - **Run Status**: Planned benchmark runs: **2**; completed: **2**; active/incomplete/failed: **0**; unstarted: **0**.
-- **Qwen/Qwen2.5-1.5B (`qlora`)** [complete (1/1)]: BERTScore F1 = 0.8874 (n=1), ΔBERTScore F1 vs base = 0.0092 (n=1), ROUGE-L = 0.3503 (n=1).
-- **Qwen/Qwen2.5-3B (`qlora`)** [complete (1/1)]: BERTScore F1 = 0.8906 (n=1), ΔBERTScore F1 vs base = 0.0146 (n=1), ROUGE-L = 0.3628 (n=1).
+- **Qwen/Qwen2.5-1.5B (`prompt_tuning`)** [complete (1/1)]: BERTScore F1 = 0.8829 (n=1), ΔBERTScore F1 vs base = 0.0047 (n=1), ROUGE-L = 0.3273 (n=1).
+- **Qwen/Qwen2.5-3B (`prompt_tuning`)** [complete (1/1)]: BERTScore F1 = 0.8856 (n=1), ΔBERTScore F1 vs base = 0.0096 (n=1), ROUGE-L = 0.3401 (n=1).
 
 ## 2. Research Questions
 
-1. How well does QLoRA adapt each selected base model (`Qwen2.5-1.5B` and `Qwen2.5-3B`) to the Dolly 15K instruction dataset?
+1. How well does Prompt Tuning adapt each selected base model (`Qwen2.5-1.5B` and `Qwen2.5-3B`) to the Dolly 15K instruction dataset?
 2. How do generation quality and response-only loss/perplexity differ between the two model sizes?
 3. What are the training costs in peak GPU memory (allocated vs reserved), wall-clock time, and throughput?
 4. What are the adapter storage size and inference costs (latency, TTFT, generation throughput)?
@@ -22,37 +22,31 @@ _Generated at 2026-12-17T17:03:22.521918+00:00 from validated run artifacts._
 - **Models**: Base checkpoints `Qwen/Qwen2.5-1.5B` and `Qwen/Qwen2.5-3B` (not Instruct variants).
 - **Dataset & Split**: `databricks/databricks-dolly-15k` (CC BY-SA 3.0), shuffled with fixed seed `2025` into 80% train / 10% validation / 10% test (`12,009 / 1,501 / 1,501` examples). Split manifest hashes are verified across runs.
 - **Prompt & Masking**: Single template (`configs/prompt_template.txt`) including context only when present; max sequence length 512 tokens; prompt and padding tokens masked with `-100` so SFT loss and validation loss are computed on response tokens only.
-- **QLoRA Configuration**: 4-bit NF4 (`bitsandbytes`), double quantization enabled, FP16 compute dtype, LoRA rank `r=8`, `alpha=16`, `dropout=0.05`, target modules `["q_proj", "k_proj", "v_proj", "o_proj"]`, gradient checkpointing enabled, microbatch size 1, gradient accumulation 16 (effective batch 16), 3 epochs, `paged_adamw_8bit`, learning rate `2e-4`.
+- **Prompt Tuning Configuration**: 20 learned virtual tokens (text initialization) on a frozen 4-bit NF4 base (`bitsandbytes`, double quantization, FP16 compute); only the soft prompt is trained; gradient checkpointing enabled, microbatch size 1, gradient accumulation 16 (effective batch 16), 3 epochs, `adamw_torch`, learning rate `0.03`. The virtual tokens are added on top of the 512-token text budget.
 - **Evaluation Protocol**: Greedy decoding (`do_sample=False`, `batch_size=1`, `max_new_tokens=128`) on all 1,501 held-out test examples, evaluated with English BERTScore, ROUGE-1/2/L, response-only test loss, perplexity, latency, TTFT, and generation tokens/s. Each adapter is compared against its own untuned base checkpoint (`Δ = Adapter − Base`).
 
 ## 4. Execution Environment
 
 | Run ID | Method | Phase | GPU | VRAM (MiB) | CUDA | Python | PyTorch | Transformers | PEFT | bitsandbytes |
 |---|---|---|---|---:|---|---|---|---|---|---|
-| pilot-qwen25-15b-s1 | qlora | pilot | Tesla T4 | 14912.7 | 13.0 | 3.13.18 | 2.14.1+cu130 | 5.24.1 | 0.22.0 | 0.50.2 |
-| pilot-qwen25-3b-s1 | qlora | pilot | Tesla T4 | 14912.7 | 13.0 | 3.13.18 | 2.14.1+cu130 | 5.24.1 | 0.22.0 | 0.50.2 |
-| qwen25-15b-qlora-seed-1 | qlora | benchmark | Tesla T4 | 14912.7 | 13.0 | 3.13.18 | 2.14.1+cu130 | 5.24.1 | 0.22.0 | 0.51.0 |
-| qwen25-3b-qlora-seed-1 | qlora | benchmark | Tesla T4 | 14912.7 | 13.0 | 3.13.18 | 2.14.1+cu130 | 5.24.1 | 0.22.0 | 0.51.0 |
+| qwen25-15b-prompt-tuning-seed-1 | prompt_tuning | benchmark | Tesla T4 | 14911.7 | 13.0 | 3.13.16 | 2.11.0+cu130 | 5.24.1 | 0.22.0 | 0.50.2 |
+| qwen25-3b-prompt-tuning-seed-1 | prompt_tuning | benchmark | Tesla T4 | 14911.7 | 13.0 | 3.13.16 | 2.11.0+cu130 | 5.24.1 | 0.22.0 | 0.50.2 |
 
 ## 5. Run Accounting
 
 | Run ID | Method | Role / Phase | Model | Seed | Status | Started (UTC) | Completed (UTC) | Artifact Path |
 |---|---|---|---|---:|---|---|---|---|
-| base-qwen25-15b | base | baseline | Qwen/Qwen2.5-1.5B | — | completed | — | 2026-12-11T12:21:25.768503+00:00 | `artifacts/runs/base/base-qwen25-15b` |
-| base-qwen25-3b | base | baseline | Qwen/Qwen2.5-3B | — | completed | — | 2026-12-11T14:42:37.579803+00:00 | `artifacts/runs/base/base-qwen25-3b` |
-| pilot-qwen25-15b-s1 | qlora | pilot | Qwen/Qwen2.5-1.5B | 1 | completed | 2026-12-11T09:48:20.587768+00:00 | 2026-12-11T09:55:32.866338+00:00 | `artifacts/runs/qlora/pilot-qwen25-15b-s1` |
-| pilot-qwen25-3b-s1 | qlora | pilot | Qwen/Qwen2.5-3B | 1 | completed | 2026-12-11T09:56:39.444419+00:00 | 2026-12-11T10:03:56.654491+00:00 | `artifacts/runs/qlora/pilot-qwen25-3b-s1` |
-| qwen25-15b-qlora-seed-1 | qlora | benchmark | Qwen/Qwen2.5-1.5B | 1 | completed | 2026-12-11T14:43:34.943298+00:00 | 2026-12-13T10:24:26.135815+00:00 | `artifacts/runs/qlora/qwen25-15b-qlora-seed-1` |
-| qwen25-3b-qlora-seed-1 | qlora | benchmark | Qwen/Qwen2.5-3B | 1 | completed | 2026-12-15T18:00:45.684997+00:00 | 2026-12-16T00:53:04.567118+00:00 | `artifacts/runs/qlora/qwen25-3b-qlora-seed-1` |
+| base-qwen25-15b | base | baseline | Qwen/Qwen2.5-1.5B | — | completed | — | 2026-12-11T12:21:25.768503+00:00 | `artifacts\runs\base\base-qwen25-15b` |
+| base-qwen25-3b | base | baseline | Qwen/Qwen2.5-3B | — | completed | — | 2026-12-11T14:42:37.579803+00:00 | `artifacts\runs\base\base-qwen25-3b` |
+| qwen25-15b-prompt-tuning-seed-1 | prompt_tuning | benchmark | Qwen/Qwen2.5-1.5B | 1 | completed | 2026-12-18T19:35:56.503539+00:00 | 2026-12-18T23:17:31.710083+00:00 | `artifacts\runs\prompt_tuning\qwen25-15b-prompt-tuning-seed-1` |
+| qwen25-3b-prompt-tuning-seed-1 | prompt_tuning | benchmark | Qwen/Qwen2.5-3B | 1 | completed | 2026-12-18T19:35:56.500375+00:00 | 2026-12-19T00:47:30.966953+00:00 | `artifacts\runs\prompt_tuning\qwen25-3b-prompt-tuning-seed-1` |
 
 ## 6. Training Behavior
 
 | Run ID | Method | Model | Seed | Status | Final Train Loss | Epoch Val Losses (Response-Only) | Train Time (s) | Throughput (tok/s) |
 |---|---|---|---:|---|---:|---|---:|---:|
-| pilot-qwen25-15b-s1 | qlora | Qwen/Qwen2.5-1.5B | 1 | completed | N/A (missing) | N/A | 166.9 | N/A (missing) |
-| pilot-qwen25-3b-s1 | qlora | Qwen/Qwen2.5-3B | 1 | completed | 1.8628 | step 2: 1.7763 | 305.2 | N/A (missing) |
-| qwen25-15b-qlora-seed-1 | qlora | Qwen/Qwen2.5-1.5B | 1 | completed | 1.7544 | step 751: 1.7724; step 1502: 1.7631; step 2253: 1.7676 | 19442.0 | 329.6 |
-| qwen25-3b-qlora-seed-1 | qlora | Qwen/Qwen2.5-3B | 1 | completed | 1.6658 | step 751: 1.6696; step 1502: 1.6654; step 2253: 1.6729 | 24597.5 | 260.6 |
+| qwen25-15b-prompt-tuning-seed-1 | prompt_tuning | Qwen/Qwen2.5-1.5B | 1 | completed | 1.8331 | step 751: 1.7976; step 1502: 1.7930; step 2253: 1.7908 | 13199.5 | 485.6 |
+| qwen25-3b-prompt-tuning-seed-1 | prompt_tuning | Qwen/Qwen2.5-3B | 1 | completed | 1.7303 | step 751: 1.6986; step 1502: 1.6937; step 2253: 1.6912 | 18594.8 | 344.7 |
 
 ## 7. Generation Quality (Held-Out Test Set, n=1,501)
 
@@ -62,15 +56,15 @@ _Generated at 2026-12-17T17:03:22.521918+00:00 from validated run artifacts._
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | base-qwen25-15b | base | Qwen/Qwen2.5-1.5B | base | 0.8782 | — | 0.2840 | — | 0.3689 | 0.1739 | N/A (missing) | N/A (missing) |
 | base-qwen25-3b | base | Qwen/Qwen2.5-3B | base | 0.8760 | — | 0.2834 | — | 0.3751 | 0.1822 | 1.7792 | 5.9249 |
-| qwen25-15b-qlora-seed-1 | qlora | Qwen/Qwen2.5-1.5B | 1 | 0.8874 | 0.0092 | 0.3503 | 0.0664 | 0.4157 | 0.2378 | 1.7563 | 5.7912 |
-| qwen25-3b-qlora-seed-1 | qlora | Qwen/Qwen2.5-3B | 1 | 0.8906 | 0.0146 | 0.3628 | 0.0794 | 0.4306 | 0.2505 | 1.6571 | 5.2440 |
+| qwen25-15b-prompt-tuning-seed-1 | prompt_tuning | Qwen/Qwen2.5-1.5B | 1 | 0.8829 | 0.0047 | 0.3273 | 0.0433 | 0.3986 | 0.2158 | 1.7759 | 5.9055 |
+| qwen25-3b-prompt-tuning-seed-1 | prompt_tuning | Qwen/Qwen2.5-3B | 1 | 0.8856 | 0.0096 | 0.3401 | 0.0567 | 0.4132 | 0.2277 | 1.6706 | 5.3152 |
 
 ### Aggregate Quality Summary (Mean ± Sample Std Across Completed Seeds)
 
 | Method | Model | Completed Seeds | BERTScore F1 | ΔBERTScore F1 | ROUGE-L | ΔROUGE-L | Response Loss | Perplexity |
 |---|---|---:|---|---|---|---|---|---|
-| qlora | Qwen/Qwen2.5-1.5B | 1/1 | 0.8874 (n=1) | 0.0092 (n=1) | 0.3503 (n=1) | 0.0664 (n=1) | 1.7563 (n=1) | 5.7912 (n=1) |
-| qlora | Qwen/Qwen2.5-3B | 1/1 | 0.8906 (n=1) | 0.0146 (n=1) | 0.3628 (n=1) | 0.0794 (n=1) | 1.6571 (n=1) | 5.2440 (n=1) |
+| prompt_tuning | Qwen/Qwen2.5-1.5B | 1/1 | 0.8829 (n=1) | 0.0047 (n=1) | 0.3273 (n=1) | 0.0433 (n=1) | 1.7759 (n=1) | 5.9055 (n=1) |
+| prompt_tuning | Qwen/Qwen2.5-3B | 1/1 | 0.8856 (n=1) | 0.0096 (n=1) | 0.3401 (n=1) | 0.0567 (n=1) | 1.6706 (n=1) | 5.3152 (n=1) |
 
 ## 8. Resource Efficiency
 
@@ -78,26 +72,26 @@ _Generated at 2026-12-17T17:03:22.521918+00:00 from validated run artifacts._
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | base-qwen25-15b | base | Qwen/Qwen2.5-1.5B | base | 0 | 0.000% | 0.00 | — | — | N/A (missing) | N/A (missing) | N/A (missing) |
 | base-qwen25-3b | base | Qwen/Qwen2.5-3B | base | 0 | 0.000% | 0.00 | — | — | 5408.4 | N/A (missing) | 16.06 |
-| qwen25-15b-qlora-seed-1 | qlora | Qwen/Qwen2.5-1.5B | 1 | 2,179,072 | 0.245% | 19.25 | 7538.5 | 12980.0 | 4902.2 | 100.0 | 12.04 |
-| qwen25-3b-qlora-seed-1 | qlora | Qwen/Qwen2.5-3B | 1 | 3,686,400 | 0.217% | 25.01 | 8576.8 | 13854.0 | 5937.4 | 136.8 | 9.74 |
+| qwen25-15b-prompt-tuning-seed-1 | prompt_tuning | Qwen/Qwen2.5-1.5B | 1 | 30,720 | 0.003% | 0.12 | 7781.7 | 12926.0 | 2891.1 | 77.6 | 19.75 |
+| qwen25-3b-prompt-tuning-seed-1 | prompt_tuning | Qwen/Qwen2.5-3B | 1 | 40,960 | 0.002% | 0.16 | 8817.7 | 14262.0 | 3910.0 | 118.8 | 15.47 |
 
 ## 9. Cross-Model Comparison (1.5B vs 3B)
 
-| Metric | Qwen2.5-1.5B Base | Qwen2.5-1.5B QLoRA (Mean ± Std) | Qwen2.5-3B Base | Qwen2.5-3B QLoRA (Mean ± Std) |
+| Metric | Qwen2.5-1.5B Base | Qwen2.5-1.5B Prompt Tuning (Mean ± Std) | Qwen2.5-3B Base | Qwen2.5-3B Prompt Tuning (Mean ± Std) |
 |---|---|---|---|---|
-| BERTScore F1 | 0.8782 | 0.8874 (n=1) | 0.8760 | 0.8906 (n=1) |
-| ROUGE-L | 0.2840 | 0.3503 (n=1) | 0.2834 | 0.3628 (n=1) |
-| Test Response-Only Loss | N/A (missing) | 1.7563 (n=1) | 1.7792 | 1.6571 (n=1) |
-| Test Perplexity | N/A (missing) | 5.7912 (n=1) | 5.9249 | 5.2440 (n=1) |
-| Trainable Parameters | N/A (missing) | 2179072 (n=1) | N/A (missing) | 3686400 (n=1) |
-| Adapter Size (MB) | N/A (missing) | 19.25 (n=1) | N/A (missing) | 25.01 (n=1) |
-| Peak Allocated VRAM (MB) | N/A (missing) | 7538.5 (n=1) | N/A (missing) | 8576.8 (n=1) |
-| Peak Reserved VRAM (MB) | N/A (missing) | 12980.0 (n=1) | N/A (missing) | 13854.0 (n=1) |
-| Training Wall-Clock (hours) | N/A (missing) | 5.40 (n=1) | N/A (missing) | 6.83 (n=1) |
-| Training Throughput (tok/s) | N/A (missing) | 329.6 (n=1) | N/A (missing) | 260.6 (n=1) |
-| Inference Latency (ms) | N/A (missing) | 4902.2 (n=1) | 5408.4 | 5937.4 (n=1) |
-| Inference TTFT (ms) | N/A (missing) | 100.0 (n=1) | N/A (missing) | 136.8 (n=1) |
-| Inference Generation (tok/s) | N/A (missing) | 12.04 (n=1) | 16.06 | 9.74 (n=1) |
+| BERTScore F1 | 0.8782 | 0.8829 (n=1) | 0.8760 | 0.8856 (n=1) |
+| ROUGE-L | 0.2840 | 0.3273 (n=1) | 0.2834 | 0.3401 (n=1) |
+| Test Response-Only Loss | N/A (missing) | 1.7759 (n=1) | 1.7792 | 1.6706 (n=1) |
+| Test Perplexity | N/A (missing) | 5.9055 (n=1) | 5.9249 | 5.3152 (n=1) |
+| Trainable Parameters | N/A (missing) | 30720 (n=1) | N/A (missing) | 40960 (n=1) |
+| Adapter Size (MB) | N/A (missing) | 0.12 (n=1) | N/A (missing) | 0.16 (n=1) |
+| Peak Allocated VRAM (MB) | N/A (missing) | 7781.7 (n=1) | N/A (missing) | 8817.7 (n=1) |
+| Peak Reserved VRAM (MB) | N/A (missing) | 12926.0 (n=1) | N/A (missing) | 14262.0 (n=1) |
+| Training Wall-Clock (hours) | N/A (missing) | 3.67 (n=1) | N/A (missing) | 5.17 (n=1) |
+| Training Throughput (tok/s) | N/A (missing) | 485.6 (n=1) | N/A (missing) | 344.7 (n=1) |
+| Inference Latency (ms) | N/A (missing) | 2891.1 (n=1) | 5408.4 | 3910.0 (n=1) |
+| Inference TTFT (ms) | N/A (missing) | 77.6 (n=1) | N/A (missing) | 118.8 (n=1) |
+| Inference Generation (tok/s) | N/A (missing) | 19.75 (n=1) | 16.06 | 15.47 (n=1) |
 
 ## 10. Visual Analysis
 
@@ -114,47 +108,47 @@ _Generated at 2026-12-17T17:03:22.521918+00:00 from validated run artifacts._
 
 ## 11. Qualitative Analysis
 
-Selection procedure: Deterministic ranking by Token-F1 over the 1501 aligned held-out test predictions comparing `qwen25-15b-qlora-seed-1` and `qwen25-3b-qlora-seed-1` against `base-qwen25-15b` and `base-qwen25-3b`: top 2 improvements, 1 median case (~0.30 Token-F1), and 2 lowest-scoring failure cases.
+Selection procedure: Deterministic ranking by Token-F1 over the 1501 aligned held-out test predictions comparing `qwen25-15b-prompt-tuning-seed-1` and `qwen25-3b-prompt-tuning-seed-1` against `base-qwen25-15b` and `base-qwen25-3b`: top 2 improvements, 1 median case (~0.30 Token-F1), and 2 lowest-scoring failure cases.
 
 ### Success (largest 3B improvement) — Test Index `330`
 - **Instruction**: Identify the bird from the list: Chough, Cough, Clough
 - **Reference**: Chough
 - **Base 1.5B**: The bird from the list is the Chough.
-- **QLORA 1.5B (qwen25-15b-qlora-seed-1)**: Chough
+- **PROMPT_TUNING 1.5B (qwen25-15b-prompt-tuning-seed-1)**: Clough
 - **Base 3B**: The bird from the list is the Chough.
-- **QLORA 3B (qwen25-3b-qlora-seed-1)**: Chough
+- **PROMPT_TUNING 3B (qwen25-3b-prompt-tuning-seed-1)**: Chough
 
-### Success (2nd largest 3B improvement) — Test Index `782`
-- **Instruction**: Identify the bird from the list: Butter, Bittern, Bitterness
-- **Reference**: Bittern
-- **Base 1.5B**: The bird from the list is the Bittern.
-- **QLORA 1.5B (qwen25-15b-qlora-seed-1)**: Bittern
-- **Base 3B**: The bird from the list is the Butter.
-- **QLORA 3B (qwen25-3b-qlora-seed-1)**: Bittern
+### Success (2nd largest 3B improvement) — Test Index `422`
+- **Instruction**: What is the name of Google's email service?
+- **Reference**: Gmail
+- **Base 1.5B**: The name of Google's email service is Gmail.
+- **PROMPT_TUNING 1.5B (qwen25-15b-prompt-tuning-seed-1)**: Gmail
+- **Base 3B**: Google's email service is called Gmail.
+- **PROMPT_TUNING 3B (qwen25-3b-prompt-tuning-seed-1)**: Gmail
 
-### Median case — Test Index `93`
-- **Instruction**: Please summarize the MECE principle, give an example and explain how it can be used in business
-- **Reference**: MECE stands for Mutually Exclusive, Collectively Exhaustive and serves as an organizing framework used by management consulting firms, such as McKinsey and BCG as a way to organize reports and complicated data.  Due to i...
-- **Base 1.5B**: The MECE principle is a grouping principle that separates a set of items into subsets that are mutually exclusive (ME) and collectively exhaustive (CE). It was developed by Barbara Minto at McKinsey & Company in the late...
-- **QLORA 1.5B (qwen25-15b-qlora-seed-1)**: The MECE principle is a grouping principle for separating a set of items into subsets that are mutually exclusive (ME) and collectively exhaustive (CE). It was developed in the late 1960s by Barbara Minto at McKinsey & C...
-- **Base 3B**: The MECE principle is a method for organizing and categorizing information in a way that ensures that all possible categories are included and that no category is repeated. This principle is based on the idea that a set ...
-- **QLORA 3B (qwen25-3b-qlora-seed-1)**: The MECE principle is a grouping principle for separating a set of items into subsets that are mutually exclusive (ME) and collectively exhaustive (CE). It was developed in the late 1960s by Barbara Minto at McKinsey & C...
+### Median case — Test Index `21`
+- **Instruction**: Which of the following races do participants run in? A marathon, a triathlon, an aqua bike?
+- **Reference**: A marathon and a triathlon
+- **Base 1.5B**: Participants run in a marathon, a triathlon, and an aqua bike.
+- **PROMPT_TUNING 1.5B (qwen25-15b-prompt-tuning-seed-1)**: A marathon is a race that is 26.2 miles long. A triathlon is a race that is 3.8 miles for swimming, 1.7 miles for cycling, and 4.2 miles for running. An aqua bike is a race that is 1.7 miles for cycling and 4.2 miles for...
+- **Base 3B**: Participants run in a marathon, a triathlon, and an aqua bike.
+- **PROMPT_TUNING 3B (qwen25-3b-prompt-tuning-seed-1)**: A marathon, a triathlon, and an aqua bike are all races that participants run in.
 
 ### Failure case 1 (lowest 3B Token-F1) — Test Index `3`
 - **Instruction**: Which of the following are movies with the actor Deepika Padukone?
 - **Reference**: Pathan, Citadel, Om Shanti Om, Love Aaj Kal, Milli, Bala
 - **Base 1.5B**: I'm sorry, but I cannot provide a response to your request as I am an AI language model and do not have access to information about movies. Please provide me with more specific information or context so that I can assist...
-- **QLORA 1.5B (qwen25-15b-qlora-seed-1)**: Dilwale Dulhania, Dil To Gaandmaan, Dil Chahta Hai, Dil Chahta Hai 2, Dilwale Dulhania Peepli Lega, Dilwale Dulhania Pehla Woh, Dilwale Dulhania Pehla Woh 2, Dilwale Dulhania Pehla Woh 3, Dilwale Dulhania Pehla Woh 4, Di...
+- **PROMPT_TUNING 1.5B (qwen25-15b-prompt-tuning-seed-1)**: - Love, Antony and the Queen - The Three Musketeers - The Three Musketeers 2 - The Three Musketeers 3 - The Three Musketeers 4 - The Three Musketeers 5 - The Three Musketeers 6 - The Three Musketeers 7 - The Three Musket...
 - **Base 3B**: Deepika Padukone is an Indian actress who has appeared in several movies. Some of the movies in which she has appeared include:  1. "Padmaavat" (2018) 2. "Bajirao Mastani" (2015) 3. "Gangubai Kathiawadi" (2019) 4. "Padma...
-- **QLORA 3B (qwen25-3b-qlora-seed-1)**: Deepika Padukone is an Indian actress. She has starred in many movies. Some of the movies she has starred in are: - Padmaavat - Padman - Padman 2 - Padman 3 - Padman 4 - Padman 5 - Padman 6 - Padman 7 - Padman 8 - Padman...
+- **PROMPT_TUNING 3B (qwen25-3b-prompt-tuning-seed-1)**: The following movies have Deepika Padukone as an actor:
 
 ### Failure case 2 (2nd lowest 3B Token-F1) — Test Index `16`
 - **Instruction**: Prince introduced his iconic symbol on the cover of which single?
 - **Reference**: 1999.
 - **Base 1.5B**: Prince introduced his iconic symbol on the cover of "Purple Rain".
-- **QLORA 1.5B (qwen25-15b-qlora-seed-1)**: Purple Rain
+- **PROMPT_TUNING 1.5B (qwen25-15b-prompt-tuning-seed-1)**: Prince introduced his iconic symbol on the cover of "Purple Rain"
 - **Base 3B**: Prince introduced his iconic symbol, the "Love Symbol," on the cover of his 1987 album "Purple Rain." The album was a massive success and helped solidify Prince's status as a musical icon. The "Love Symbol" became a symb...
-- **QLORA 3B (qwen25-3b-qlora-seed-1)**: Purple Rain
+- **PROMPT_TUNING 3B (qwen25-3b-prompt-tuning-seed-1)**: Purple Rain
 
 
 ## 12. Threats to Validity
@@ -167,10 +161,10 @@ Selection procedure: Deterministic ranking by Token-F1 over the 1501 aligned hel
 
 ## 13. Conclusion
 
-- **RQ1 (Adaptation quality)**: Both models adapted to Dolly 15K via QLoRA (1.5B ΔBERTScore F1 = 0.0092 (n=1), ΔROUGE-L = 0.0664 (n=1); 3B ΔBERTScore F1 = 0.0146 (n=1), ΔROUGE-L = 0.0794 (n=1)).
-- **RQ2 (Quality & loss across sizes)**: 3B achieved BERTScore F1 = 0.8906 (n=1) and test loss = 1.6571 (n=1) vs 1.5B BERTScore F1 = 0.8874 (n=1) and test loss = 1.7563 (n=1).
-- **RQ3 (Training cost)**: 3B required 6.83 (n=1) hours and 8576.8 (n=1) MB peak allocated VRAM vs 5.40 (n=1) hours and 7538.5 (n=1) MB for 1.5B.
-- **RQ4 (Adapter & inference cost)**: Adapter checkpoints are 19.25 (n=1) MB (1.5B) vs 25.01 (n=1) MB (3B); mean generation latency is 4902.2 (n=1) ms vs 5937.4 (n=1) ms.
+- **RQ1 (Adaptation quality)**: Both models adapted to Dolly 15K via Prompt Tuning (1.5B ΔBERTScore F1 = 0.0047 (n=1), ΔROUGE-L = 0.0433 (n=1); 3B ΔBERTScore F1 = 0.0096 (n=1), ΔROUGE-L = 0.0567 (n=1)).
+- **RQ2 (Quality & loss across sizes)**: 3B achieved BERTScore F1 = 0.8856 (n=1) and test loss = 1.6706 (n=1) vs 1.5B BERTScore F1 = 0.8829 (n=1) and test loss = 1.7759 (n=1).
+- **RQ3 (Training cost)**: 3B required 5.17 (n=1) hours and 8817.7 (n=1) MB peak allocated VRAM vs 3.67 (n=1) hours and 7781.7 (n=1) MB for 1.5B.
+- **RQ4 (Adapter & inference cost)**: Adapter checkpoints are 0.12 (n=1) MB (1.5B) vs 0.16 (n=1) MB (3B); mean generation latency is 2891.1 (n=1) ms vs 3910.0 (n=1) ms.
 - **RQ5 (Quality-vs-resource trade-off)**: Increasing base scale from 1.5B to 3B trades higher training wall-clock time, VRAM, and inference latency for stronger held-out loss/generation quality; neither size dominates across all efficiency and quality axes simultaneously.
 
 ## 14. Reproducibility Appendix
@@ -179,5 +173,5 @@ Selection procedure: Deterministic ranking by Token-F1 over the 1501 aligned hel
 - **Prompt template**: `configs/prompt_template.txt`
 - **Schema**: `schemas/metrics.schema.json` (version `1.0`)
 - **Split manifest hashes**: `['0ca4b57d6b39d03eec71aad582af5807cb22a54e8ba7ca91767614faed637a52']`
-- **Commands**: `qlora-bench validate-config`, `qlora-bench prepare-data`, `qlora-bench train`, `qlora-bench evaluate`, `qlora-bench aggregate`, `qlora-bench report`
-- **Tables & Registry**: `artifacts/registry/runs.json`, `artifacts/registry/metrics.json`, `artifacts/registry/results.csv`, `artifacts/reports/results.json`, `artifacts/reports/results.csv`, `artifacts/reports/tables/summary_aggregates.csv`
+- **Commands**: `pt-bench validate-config`, `pt-bench prepare-data`, `pt-bench train`, `pt-bench evaluate`, `pt-bench aggregate`, `pt-bench report`
+- **Tables & Registry**: `artifacts/registry/runs.json`, `artifacts/registry/metrics.json`, `artifacts/registry/results.csv`, `artifacts\reports\results.json`, `artifacts\reports\results.csv`, `artifacts\reports\tables\summary_aggregates.csv`
