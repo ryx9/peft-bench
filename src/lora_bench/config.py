@@ -3,7 +3,7 @@ from pathlib import Path
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-CONFIG_DIR = REPO_ROOT / "configs"
+CONFIG_DIR = REPO_ROOT / "configs" / "lora"
 SPLIT_SHA256 = "0ca4b57d6b39d03eec71aad582af5807cb22a54e8ba7ca91767614faed637a52"
 REFERENCE_RAW = "https://raw.githubusercontent.com/ryx9/qlora-bench/master"
 
