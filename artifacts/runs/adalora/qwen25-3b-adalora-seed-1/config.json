@@ -1,0 +1,39 @@
+{
+  "model_id": "Qwen/Qwen2.5-3B",
+  "method": "adalora",
+  "seed": 1,
+  "max_steps": null,
+  "total_steps": 2253,
+  "method_settings": {
+    "bits": 4,
+    "quant_type": "nf4",
+    "double_quant": true,
+    "compute_dtype": "float16",
+    "init_r": 12,
+    "target_r": 8,
+    "beta1": 0.85,
+    "beta2": 0.85,
+    "tinit": 200,
+    "tfinal": 1000,
+    "deltaT": 10,
+    "alpha": 16,
+    "dropout": 0.05,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj"
+    ]
+  },
+  "training_settings": {
+    "epochs": 3,
+    "micro_batch_size": 1,
+    "effective_batch_size": 16,
+    "gradient_accumulation_steps": 16,
+    "learning_rate": 0.0002,
+    "optimizer": "paged_adamw_8bit",
+    "gradient_checkpointing": true,
+    "save_steps": 100,
+    "save_total_limit": 2
+  }
+}

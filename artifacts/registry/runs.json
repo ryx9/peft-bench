@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-19T12:49:40.068524+00:00",
+  "runs": [
+    {
+      "run_id": "qwen25-15b-adalora-seed-1",
+      "method": "adalora",
+      "role": "benchmark",
+      "model": "Qwen/Qwen2.5-1.5B",
+      "seed": 1,
+      "attempt": 1,
+      "execution_id": null,
+      "status": "completed",
+      "timestamps": {
+        "created_at": "2026-12-18T15:29:22.588901+00:00",
+        "started_at": "2026-12-18T15:29:22.613973+00:00",
+        "last_updated_at": "2026-12-19T04:55:16.957363+00:00",
+        "completed_at": "2026-12-18T23:53:38.704100+00:00"
+      },
+      "artifact_location": "/content/drive/MyDrive/adalora-bench/runs/adalora/qwen25-15b-adalora-seed-1"
+    },
+    {
+      "run_id": "qwen25-3b-adalora-seed-1",
+      "method": "adalora",
+      "role": "benchmark",
+      "model": "Qwen/Qwen2.5-3B",
+      "seed": 1,
+      "attempt": 1,
+      "execution_id": null,
+      "status": "completed",
+      "timestamps": {
+        "created_at": "2026-12-18T20:59:58.415900+00:00",
+        "started_at": "2026-12-18T20:59:58.434396+00:00",
+        "last_updated_at": "2026-12-19T11:50:39.278818+00:00",
+        "completed_at": "2026-12-19T08:54:26.925652+00:00"
+      },
+      "artifact_location": "/content/drive/MyDrive/adalora-bench/runs/adalora/qwen25-3b-adalora-seed-1"
+    }
+  ]
+}
