@@ -8,5 +8,6 @@ os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 os.environ.setdefault("WANDB_DISABLED", "true")
 
 from .config import BenchConfig  # noqa: E402
+from .pipeline import run        # noqa: E402
 
-__all__ = ["BenchConfig"]
+__all__ = ["BenchConfig", "run"]
