@@ -5,7 +5,6 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CONFIG_DIR = REPO_ROOT / "configs" / "lora"
 SPLIT_SHA256 = "0ca4b57d6b39d03eec71aad582af5807cb22a54e8ba7ca91767614faed637a52"
-REFERENCE_RAW = "https://raw.githubusercontent.com/ryx9/qlora-bench/master"
 
 
 @dataclass
@@ -16,7 +15,6 @@ class BenchConfig:
     dataset_id: str = "databricks/databricks-dolly-15k"
     split_seed: int = 2025
     split_sha256: str = SPLIT_SHA256
-    reference_raw: str = REFERENCE_RAW
     max_len: int = 512
     epochs: int = 3
     micro_bs: int = 1
