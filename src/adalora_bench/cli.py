@@ -53,11 +53,13 @@ def main():
     a = sub.add_parser('aggregate')
     a.add_argument('--runs', default='artifacts/runs')
     a.add_argument('--out', default='artifacts/registry')
+    a.add_argument('--include-run-id', action='append', dest='include_run_ids')
 
     rep = sub.add_parser('report')
     rep.add_argument('--runs', default='artifacts/runs')
     rep.add_argument('--registry', default='artifacts/registry')
     rep.add_argument('--reports', default='artifacts/reports')
+    rep.add_argument('--include-run-id', action='append', dest='include_run_ids')
 
     col = sub.add_parser('colab-check')
     col.add_argument('--submit', action='store_true')
@@ -163,10 +165,15 @@ def main():
         print('valid')
     elif args.cmd == 'aggregate':
         from .reporting import aggregate
-        aggregate(args.runs, args.out)
+        aggregate(args.runs, args.out, include_run_ids=args.include_run_ids)
     elif args.cmd == 'report':
         from .reporting import build_report
-        build_report(runs_dir=args.runs, registry_dir=args.registry, reports_dir=args.reports)
+        build_report(
+            runs_dir=args.runs,
+            registry_dir=args.registry,
+            reports_dir=args.reports,
+            include_run_ids=args.include_run_ids,
+        )
     elif args.cmd == 'colab-check':
         exe = shutil.which('colab')
         if not exe:

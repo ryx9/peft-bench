@@ -113,6 +113,44 @@ class TestReporting(unittest.TestCase):
             self.assertEqual(methods_by_id['base-qwen25-15b'], 'base')
             self.assertEqual(methods_by_id['qwen25-15b-adalora-seed-1'], 'adalora')
 
+    def test_aggregate_can_include_only_selected_run_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            runs = Path(tmp) / 'runs'
+            benchmark_cfg = load_config('configs/benchmark.yaml')
+            selected = {
+                'qwen25-15b-adalora-seed-1': 'Qwen/Qwen2.5-1.5B',
+                'qwen25-3b-adalora-seed-1': 'Qwen/Qwen2.5-3B',
+            }
+            all_runs = {
+                **selected,
+                'pilot-15b-retry1': 'Qwen/Qwen2.5-1.5B',
+            }
+            for run_id, model_id in all_runs.items():
+                metrics = initial_metrics(
+                    run_id,
+                    model_id,
+                    1,
+                    method_cfg=benchmark_cfg['adalora'],
+                    total_steps=2253,
+                    phase='pilot' if run_id.startswith('pilot-') else 'benchmark',
+                )
+                metrics['status'] = 'completed'
+                atomic_json(runs / 'adalora' / run_id / 'metrics.json', metrics)
+
+            result = aggregate(
+                runs_dir=str(runs),
+                out_dir=None,
+                include_run_ids=list(selected),
+            )
+
+            self.assertEqual({run['run_id'] for run in result['runs']}, set(selected))
+            with self.assertRaisesRegex(ValueError, 'Requested run IDs were not found'):
+                aggregate(
+                    runs_dir=str(runs),
+                    out_dir=None,
+                    include_run_ids=['missing-run'],
+                )
+
 
 if __name__ == '__main__':
     unittest.main()

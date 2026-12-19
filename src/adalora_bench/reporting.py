@@ -180,11 +180,14 @@ def aggregate(
     out_dir='artifacts/registry',
     config_path='configs/benchmark.yaml',
     schema_path='schemas/metrics.schema.json',
+    include_run_ids=None,
 ):
     cfg = load_config(config_path) if Path(config_path).exists() else None
     planned_models = [m['id'] for m in cfg['models']] if cfg else ['Qwen/Qwen2.5-1.5B', 'Qwen/Qwen2.5-3B']
     planned_seeds = list(cfg['seeds']) if cfg else [1, 2, 3]
     baselines = _discover_baselines(runs_dir)
+    requested_run_ids = set(include_run_ids) if include_run_ids else None
+    included_run_ids = set()
 
     records = []
     seen_completed_keys = set()
@@ -196,10 +199,13 @@ def aggregate(
         if 'checkpoint' in p.parts or 'trainer' in p.parts:
             continue
         m = json.loads(p.read_text())
+        if requested_run_ids is not None and m.get('run_id') not in requested_run_ids:
+            continue
         validate_metrics(m, schema_path=schema_path)
         run_method = _infer_method(m, metrics_path=p, runs_dir=runs_dir)
         if run_method != 'adalora':
             raise ValueError(f'Unsupported benchmark method {run_method!r} in {p}')
+        included_run_ids.add(m['run_id'])
         m['_artifact_path'] = str(p.parent)
         m['method'] = run_method
         phase = m.get('phase', 'pilot' if m['run_id'].startswith('pilot-') else 'benchmark')
@@ -213,6 +219,11 @@ def aggregate(
                 seen_completed_keys.add(key)
                 by_model_completed[m['model']['id']].append(m)
                 by_method_model_completed[run_method][m['model']['id']].append(m)
+
+    if requested_run_ids is not None:
+        missing_run_ids = sorted(requested_run_ids - included_run_ids)
+        if missing_run_ids:
+            raise ValueError(f'Requested run IDs were not found under {runs_dir}: {missing_run_ids}')
 
     flat_rows = [_extract_run_flat(m, baselines) for m in records]
     flat_by_id = {r['run_id']: r for r in flat_rows}
@@ -723,12 +734,14 @@ def build_report(
     reports_dir='artifacts/reports',
     config_path='configs/benchmark.yaml',
     schema_path='schemas/metrics.schema.json',
+    include_run_ids=None,
 ):
     consolidated = aggregate(
         runs_dir=runs_dir,
         out_dir=registry_dir,
         config_path=config_path,
         schema_path=schema_path,
+        include_run_ids=include_run_ids,
     )
     rep_dir = Path(reports_dir)
     rep_dir.mkdir(parents=True, exist_ok=True)

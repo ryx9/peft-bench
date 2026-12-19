@@ -83,10 +83,10 @@ Validate a run and generate the aggregate report from Drive artifacts:
 
 ```sh
 adalora-bench validate-metrics /content/drive/MyDrive/adalora-bench/runs/adalora/qwen25-15b-adalora-seed-1/metrics.json
-adalora-bench report \
-  --runs /content/drive/MyDrive/adalora-bench/runs \
-  --registry /content/drive/MyDrive/adalora-bench/registry \
-  --reports /content/drive/MyDrive/adalora-bench/reports/adalora
+adalora-bench validate-metrics /content/drive/MyDrive/adalora-bench/runs/adalora/qwen25-3b-adalora-seed-1/metrics.json
+adalora-bench report --runs /content/drive/MyDrive/adalora-bench/runs --registry /content/drive/MyDrive/adalora-bench/registry --reports /content/drive/MyDrive/adalora-bench/reports/adalora --include-run-id qwen25-15b-adalora-seed-1 --include-run-id qwen25-3b-adalora-seed-1
 ```
+
+Repeat `--include-run-id` for each benchmark run to exclude pilot and retry runs from the report. Baseline evaluations, if present, remain available for comparison.
 
 Metric conclusions are intentionally pending until actual AdaLoRA runs and evaluations have completed. See [results status](results.md) and [the methodology](methodology.md).
