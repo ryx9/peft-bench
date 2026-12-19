@@ -4,7 +4,7 @@ from peft import LoraConfig, get_peft_model, PeftModel
 
 
 def load_base(model_id, single_gpu=True):
-    dm = "auto"
+    dm = {"": 0} if single_gpu else "auto"
     try:
         return AutoModelForCausalLM.from_pretrained(model_id, dtype=torch.float16, device_map=dm)
     except TypeError:
@@ -13,6 +13,7 @@ def load_base(model_id, single_gpu=True):
 
 def build_lora(model, cfg):
     model.config.use_cache = False
+    model.enable_input_require_grads()
     m = get_peft_model(model, LoraConfig(r=cfg.rank, lora_alpha=cfg.alpha, lora_dropout=cfg.dropout,
                                          target_modules=list(cfg.targets), task_type="CAUSAL_LM", bias="none"))
     tr = sum(p.numel() for p in m.parameters() if p.requires_grad)
