@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "run_id": "qwen25-3b-ia3-seed-1",
+  "generated_at": "2026-12-19T16:16:32.370787+00:00",
+  "files": [
+    {
+      "path": "config.json",
+      "size_bytes": 89,
+      "sha256": "25179abba253a57874c081a6fe3d81d386d0ab9a90d3a51cd194bafe01ef4426"
+    },
+    {
+      "path": "metrics.json",
+      "size_bytes": 22355,
+      "sha256": "f6055c21f4d0c2f91df506e50875002e61ff8528375e7358e0a85d0a77e7bc44"
+    },
+    {
+      "path": "train_log.jsonl",
+      "size_bytes": 18602,
+      "sha256": "e69a833181248241bbc36a78a08529c8cd556b23c785b33f805ebb814f0301d2"
+    },
+    {
+      "path": "eval_metrics.json",
+      "size_bytes": 738,
+      "sha256": "8623af38ed288b393c7faa56729402045306e5aaefb7512969b155105031b384"
+    },
+    {
+      "path": "predictions.jsonl",
+      "size_bytes": 1128885,
+      "sha256": "26533bcf29c8a9626184045155a3bd9c9db1fb457de6cb4e7a90aea444910864"
+    }
+  ]
+}

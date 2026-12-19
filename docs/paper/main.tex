@@ -1,0 +1,240 @@
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.72in,columnsep=0.25in]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\usepackage{caption}
+\usepackage{enumitem}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{3pt}
+\setlength{\abovecaptionskip}{5pt}
+\setlength{\belowcaptionskip}{3pt}
+
+% Custom title formatting in classic arXiv preprint style
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{\z@}{-1.8ex \@plus -0.5ex \@minus -.2ex}{0.9ex \@plus .2ex}{\normalfont\large\bfseries}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}{-1.4ex \@plus -0.4ex \@minus -.2ex}{0.6ex \@plus .2ex}{\normalfont\normalsize\bfseries}}
+\makeatother
+
+\begin{document}
+
+\twocolumn[
+\begin{@twocolumnfalse}
+\begin{center}
+  \rule{\textwidth}{1.4pt}\\[0.55em]
+  {\LARGE\bfseries Controlled Benchmarking of Parameter-Efficient Fine-Tuning Methods on Untuned Qwen2.5 Language Models\par}
+  \rule{\textwidth}{0.6pt}\\[0.9em]
+  {\normalsize\bfseries Rizwan Abdullah\textsuperscript{\normalfont(BSAI23004)} \quad Aurangzeb Imran Ayubi\textsuperscript{\normalfont(BSAI23021)} \quad Emmanuel Ilyas\textsuperscript{\normalfont(BSAI23032)}\\[0.2em]
+  Umer Siddiqui\textsuperscript{\normalfont(BSAI23038)} \quad Syed Agha Ali Shah Kirmani\textsuperscript{\normalfont(BSAI23064)}\par}
+  \vspace{0.35em}
+  {\small Code, Configurations, and Evaluation Artifacts: \url{https://github.com/ryx9/peft-bench/}\par}
+  \vspace{0.9em}
+\end{center}
+
+\begin{quote}
+\small
+\noindent\textbf{Abstract.}
+Adapting pretrained Large Language Models (LLMs) to open-domain instruction following under single-GPU memory constraints ($15\text{ GiB}$ VRAM) requires Parameter-Efficient Fine-Tuning (PEFT). Yet cross-method comparisons remain fragmented across incompatible base checkpoints, prompt formats, and hardware budgets. We present a controlled empirical benchmark of five distinct PEFT paradigms---LoRA (FP16), QLoRA (4-bit NF4), IA$^3$, Prompt Tuning, and AdaLoRA---evaluated on untuned \texttt{Qwen2.5-1.5B} and \texttt{Qwen2.5-3B} base models treated as frozen black-box backbones over \texttt{databricks-dolly-15k} ($n=1{,}501$ held-out test instructions) on single NVIDIA Tesla~T4 GPUs. Across both scales and every evaluated quality metric (BERTScore F1, ROUGE-1/2/L, response-only loss, and perplexity), all five methods exhibit a strictly invariant hierarchy: $\text{LoRA} > \text{QLoRA} > \text{IA}^3 > \text{Prompt Tuning} > \text{AdaLoRA} > \text{Untuned Base}$. Dense FP16 LoRA achieves the highest overall quality on both scales, peaking on 3B at $0.8920$ BERTScore~F1 ($+0.0160$ over base), $0.3697$ ROUGE-L ($+0.0864$), and $5.11$ perplexity ($-0.82$), while avoiding Turing-era 4-bit dequantization overhead ($1.31\times$--$1.49\times$ faster training and $1.43\times$--$1.47\times$ lower latency than QLoRA). Conversely, IA$^3$ captures $85\%$--$90\%$ of QLoRA's lexical gain with $8.9\times$ smaller adapters ($1.02$--$1.59\text{ MB}$), and Prompt Tuning achieves $71\times$--$90\times$ weight compression ($0.12$--$0.16\text{ MB}$) alongside the lowest decoding latency ($2.89\text{ s}$ / $3.91\text{ s}$). Finally, inspecting AdaLoRA's learned rank masks shows that global sensitivity pruning concentrates rank on key/value projections ($r \approx 11.9$--$12.0$) while pruning query/output projections ($r \approx 3.5$--$4.5$), reducing final adapter capacity by $12.4\%$--$13.5\%$ and explaining its underperformance despite higher compute cost.
+\end{quote}
+\vspace{0.9em}
+\end{@twocolumnfalse}
+]
+
+\section{Introduction}
+Full-parameter supervised fine-tuning (SFT) of billion-parameter Large Language Models demands storing full-precision weights, gradients, and first/second-order optimizer moments for every parameter, rapidly exceeding the $15\text{ GiB}$ memory envelope of widely available academic and cloud accelerators such as the NVIDIA Tesla~T4. Parameter-Efficient Fine-Tuning (PEFT) eliminates this barrier by freezing the pretrained backbone and optimizing a compact task-specific parameterization---typically $0.001\%$ to $0.21\%$ of total model weights---optionally paired with 4-bit weight quantization~\cite{hu2022lora,dettmers2023qlora}.
+
+Despite rapid adoption, PEFT families inject adaptation capacity through fundamentally different structural mechanisms: additive low-rank weight perturbations (LoRA~\cite{hu2022lora}, QLoRA~\cite{dettmers2023qlora}), adaptive singular-value rank allocation (AdaLoRA~\cite{zhang2023adalora}), multiplicative activation rescaling (IA$^3$~\cite{liu2022ia3}), and continuous input-space virtual prompts (Prompt Tuning~\cite{lester2021prompttuning}). Existing literature typically evaluates these methods across heterogeneous backbones, sequence lengths, prompt templates, and GPU generations, obscuring true quality--efficiency Pareto trade-offs.
+
+To enable rigorous apples-to-apples comparison, we benchmark all five PEFT paradigms under a single unified protocol on \emph{untuned} \texttt{Qwen2.5-1.5B} and \texttt{Qwen2.5-3B} base models~\cite{qwen25}---treated strictly as frozen black-box backbones---over the Databricks Dolly-15k instruction corpus~\cite{conover2023dolly}. Evaluating untuned base checkpoints rather than instruction-tuned variants isolates genuine instruction adaptation from pre-existing alignment. Our primary contributions are:
+\begin{enumerate}[leftmargin=1.4em,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{Controlled Five-Method Multi-Scale Benchmark:} We evaluate LoRA, QLoRA, IA$^3$, Prompt Tuning, and AdaLoRA under identical data splits, response-only loss masking, optimization schedules, and greedy decoding across both 1.5B and 3B backbones, demonstrating complete cross-scale rank invariance across six generation and language-modeling metrics.
+  \item \textbf{Quantifying the Quantization--Compute--Storage Pareto Frontier:} We measure end-to-end training wall-clock time, VRAM consumption, pure adapter weight footprints, and decoding latency on Tesla~T4 hardware, quantifying both the NF4 dequantization tax relative to FP16 LoRA and the extreme multi-tenant efficiency of IA$^3$ and Prompt Tuning.
+  \item \textbf{Empirical Diagnosis of Adaptive Rank Pruning:} We analyze AdaLoRA's final learned rank masks, showing that global sensitivity pruning over-allocates rank to key/value projections ($r \approx 11.9$--$12.0$) while starving query/output projections ($r \approx 3.5$--$4.5$), reducing final effective weight capacity despite higher training and serving overhead.
+\end{enumerate}
+
+\section{PEFT Adapter Architectures}
+\label{sec:arch}
+
+All five methods treat the frozen untuned \texttt{Qwen2.5-1.5B} ($1.54\text{B}$ parameters) and \texttt{Qwen2.5-3B} ($3.09\text{B}$ parameters) models~\cite{qwen25} as fixed black-box pretrained backbones, injecting adaptation exclusively through lightweight trainable parameterizations attached to standard attention/feed-forward projections or input embeddings.
+
+\paragraph{Additive Low-Rank Adaptation (LoRA and QLoRA).}
+Given a frozen linear projection $W_0 \in \mathbb{R}^{d_{\mathrm{out}} \times d_{\mathrm{in}}}$, LoRA~\cite{hu2022lora} constrains weight updates to a low-rank subspace:
+\begin{equation}
+  h = W_0 x + \frac{\alpha}{r} B A x, \quad A \in \mathbb{R}^{r \times d_{\mathrm{in}}},\; B \in \mathbb{R}^{d_{\mathrm{out}} \times r},
+\end{equation}
+with rank $r=8$, scaling $\alpha=16$ ($\alpha/r = 2$), adapter dropout $p=0.05$, Kaiming initialization for $A$, and zero initialization for $B$ so optimization begins from the exact pretrained mapping. Applying this parameterization to attention projections $\{W_q, W_k, W_v, W_o\}$ across all backbone layers yields $2{,}179{,}072$ trainable parameters ($0.141\%$ of dense base weights, $8.34\text{ MB}$ pure adapter storage) on 1.5B and $3{,}686{,}400$ ($0.119\%$, $14.10\text{ MB}$) on 3B. \textbf{LoRA} retains $W_0$ in dense FP16---permitting lossless post-training weight merging $W' = W_0 + \frac{\alpha}{r}BA$ with zero inference latency overhead---whereas \textbf{QLoRA}~\cite{dettmers2023qlora} stores $W_0$ in 4-bit NormalFloat (NF4) with double quantization of blockwise scaling constants ($\text{FP32} \to \text{FP8}$), dequantizing frozen weights on the fly to FP16 during matrix multiplication.
+
+\paragraph{Multiplicative Activation Rescaling (IA$^3$).}
+Rather than modifying weight matrices additively, IA$^3$~\cite{liu2022ia3} freezes the 4-bit NF4 backbone and learns three elementwise scaling vectors per block initialized to $\mathbf{1}$: $l_k, l_v$ multiplying attention key and value activations, and $l_{\mathrm{ff}}$ modulating feed-forward intermediate activations immediately prior to the down-projection:
+\begin{equation}
+  K' = l_k \odot K,\quad V' = l_v \odot V,\quad h_{\mathrm{ff}} = W_{\mathrm{down}}\!\left(l_{\mathrm{ff}} \odot \phi(x)\right).
+\end{equation}
+This parameterization requires only $265{,}216$ trainable parameters ($0.0172\%$, $1.02\text{ MB}$) on 1.5B and $414{,}720$ ($0.0134\%$, $1.59\text{ MB}$) on 3B---an $8.2\times$--$8.9\times$ reduction relative to LoRA and QLoRA.
+
+\paragraph{Input-Space Continuous Prompting (Prompt Tuning).}
+Prompt Tuning~\cite{lester2021prompttuning} leaves all internal layers untouched over the 4-bit NF4 backbone and prepends a learnable continuous prefix $P \in \mathbb{R}^{\ell \times d}$ of $\ell=20$ virtual tokens (text-initialized from task instructions) to embedded token sequences $E(x) \in \mathbb{R}^{T \times d}$, forming $[P; E(x)] \in \mathbb{R}^{(\ell+T) \times d}$ (effective context length $532$). This trains only $30{,}720$ parameters ($0.0020\%$, $0.118\text{ MB}$) on 1.5B and $40{,}960$ ($0.0013\%$, $0.157\text{ MB}$) on 3B ($71\times$--$90\times$ smaller than LoRA) while introducing zero internal per-layer hooks during decoding.
+
+\paragraph{Dynamic SVD Rank Allocation (AdaLoRA).}
+AdaLoRA~\cite{zhang2023adalora} reparameterizes each attention update over $\{W_q, W_k, W_v, W_o\}$ on the 4-bit NF4 backbone in singular-value decomposition form:
+\begin{equation}
+  \Delta W = P \Lambda Q,\quad P \in \mathbb{R}^{d_{\mathrm{out}} \times r_{\mathrm{init}}},\; \Lambda = \mathrm{diag}(\lambda_1,\dots,\lambda_{r_{\mathrm{init}}}),
+\end{equation}
+regularized toward orthogonality via $\gamma(\|P^\top P - I\|_F^2 + \|Q Q^\top - I\|_F^2)$ with $\gamma=0.5$. Starting from initial rank $r_{\mathrm{init}}=12$ ($3{,}269{,}952$ / $5{,}531{,}328$ trainable parameters), AdaLoRA tracks exponential moving averages of gradient--weight sensitivity scores per singular triplet and prunes low-importance triplets every $\Delta T=10$ steps between $t_{\mathrm{init}}=200$ and $t_{\mathrm{final}}=1000$ to match a global mean rank budget $\bar{r}=8$, producing pruned adapter weights of $7.31\text{ MB}$ (1.5B) and $12.19\text{ MB}$ (3B).
+
+\section{Experimental Protocol}
+\label{sec:exp}
+
+\paragraph{Dataset and Loss Formulation.}
+All runs train and evaluate on \texttt{databricks-dolly-15k}~\cite{conover2023dolly} ($15{,}011$ human-authored instruction--response pairs spanning eight task categories), deterministically partitioned (\texttt{seed=2025}) into $12{,}009$ training ($2{,}136{,}350$ input tokens; $853{,}015$ response tokens), $1{,}501$ validation, and $1{,}501$ held-out test examples. Inputs are formatted with a fixed instruction--context--response template truncated at $512$ tokens; prompt and padding tokens are masked with $-100$ so cross-entropy loss is optimized exclusively over response tokens.
+
+\paragraph{Optimization and Hardware.}
+Every method trains for $3$ epochs ($2{,}253$ optimizer steps) with \texttt{seed=1}, micro-batch size $1$, gradient accumulation $16$ (effective batch size $16$), gradient checkpointing, and single NVIDIA Tesla~T4 GPUs ($14.56\text{ GiB}$ usable VRAM). LoRA, QLoRA, and AdaLoRA use \texttt{paged\_adamw\_8bit} at learning rate $2\times 10^{-4}$; IA$^3$ uses \texttt{paged\_adamw\_8bit} at $10^{-3}$; Prompt Tuning uses \texttt{adamw\_torch} at $3\times 10^{-2}$, reflecting the higher learning-rate requirements of rescaling vectors and soft prompts~\cite{liu2022ia3,lester2021prompttuning}.
+
+\paragraph{Evaluation Metrics.}
+All checkpoints are evaluated on the aligned $1{,}501$-example test set using greedy decoding (\texttt{do\_sample=False}, \texttt{batch\_size=1}, \texttt{max\_new\_tokens=128}). Semantic fidelity is measured via \texttt{roberta-large} BERTScore F1~\cite{zhang2020bertscore}, lexical overlap via ROUGE-1/2/L~\cite{lin2004rouge}, and probabilistic fit via response-only test cross-entropy loss and perplexity ($\exp(\mathcal{L})$). Deployment efficiency is profiled via pure adapter weight storage (excluding shared tokenizer files), peak allocated VRAM, 3-epoch wall-clock training time, mean per-example latency, and decoding throughput.
+
+\section{Benchmark Results and Analysis}
+\label{sec:results}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_quality_scaling.pdf}
+  \caption{Held-out test quality ($n=1{,}501$) across untuned base checkpoints and all five PEFT families on \texttt{Qwen2.5-1.5B} and \texttt{Qwen2.5-3B}: (a)~BERTScore F1, (b)~ROUGE-L, and (c)~response-only perplexity. Method ordering is strictly invariant across both scales and all three metrics, with FP16 LoRA ranking first and scaling from 1.5B to 3B uniformly improving every method.}
+  \label{fig:quality}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\caption{Held-out test set generation quality and language modeling metrics ($n=1{,}501$, greedy decoding, \texttt{max\_new\_tokens=128}). Bold denotes the best score per model scale; $\Delta$ reports absolute improvement over the corresponding untuned base model.}
+\label{tab:quality}
+\small
+\setlength{\tabcolsep}{5.2pt}
+\begin{tabular}{llcccccccc}
+\toprule
+\textbf{Scale} & \textbf{Method} & \textbf{BERTScore F1} & \textbf{$\Delta$ BERT} & \textbf{ROUGE-1} & \textbf{ROUGE-2} & \textbf{ROUGE-L} & \textbf{$\Delta$ ROUGE-L} & \textbf{Test Loss} & \textbf{Perplexity} \\
+\midrule
+\multirow{6}{*}{1.5B}
+ & Untuned Base & 0.8782 & --- & 0.3689 & 0.1739 & 0.2840 & --- & --- & --- \\
+ & \textbf{LoRA (FP16)} & \textbf{0.8882} & \textbf{+0.0100} & \textbf{0.4209} & \textbf{0.2415} & \textbf{0.3553} & \textbf{+0.0713} & \textbf{1.7229} & \textbf{5.6007} \\
+ & QLoRA (4-bit) & 0.8874 & +0.0092 & 0.4173 & 0.2371 & 0.3503 & +0.0664 & 1.7563 & 5.7912 \\
+ & IA$^3$ (4-bit) & 0.8846 & +0.0064 & 0.4085 & 0.2286 & 0.3419 & +0.0580 & 1.7675 & 5.8563 \\
+ & Prompt Tuning (4-bit) & 0.8829 & +0.0047 & 0.3977 & 0.2143 & 0.3273 & +0.0433 & 1.7759 & 5.9055 \\
+ & AdaLoRA (4-bit) & 0.8824 & +0.0042 & 0.3887 & 0.2054 & 0.3199 & +0.0359 & 1.7877 & 5.9757 \\
+\midrule
+\multirow{6}{*}{3B}
+ & Untuned Base & 0.8760 & --- & 0.3751 & 0.1822 & 0.2834 & --- & 1.7792 & 5.9249 \\
+ & \textbf{LoRA (FP16)} & \textbf{0.8920} & \textbf{+0.0160} & \textbf{0.4398} & \textbf{0.2575} & \textbf{0.3697} & \textbf{+0.0864} & \textbf{1.6303} & \textbf{5.1056} \\
+ & QLoRA (4-bit) & 0.8906 & +0.0146 & 0.4310 & 0.2498 & 0.3628 & +0.0794 & 1.6571 & 5.2440 \\
+ & IA$^3$ (4-bit) & 0.8887 & +0.0127 & 0.4216 & 0.2400 & 0.3511 & +0.0677 & 1.6637 & 5.2789 \\
+ & Prompt Tuning (4-bit) & 0.8856 & +0.0096 & 0.4106 & 0.2286 & 0.3401 & +0.0567 & 1.6706 & 5.3152 \\
+ & AdaLoRA (4-bit) & 0.8851 & +0.0091 & 0.4024 & 0.2194 & 0.3332 & +0.0498 & 1.6817 & 5.3749 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Generation Quality and Cross-Scale Invariance}
+Table~\ref{tab:quality} and Figure~\ref{fig:quality} summarize held-out quality across all ten PEFT runs and both untuned baselines. Every PEFT method decisively adapts untuned Qwen2.5 checkpoints into instruction-following assistants, shifting generations from verbose continuations ($57.5$--$65.5$ words) to concise responses ($39.3$--$45.0$ words) and lifting ROUGE-L by $+0.0359$ to $+0.0864$.
+
+\paragraph{Strict Rank Invariance.}
+A striking empirical result is that the five-method quality ordering is $100\%$ invariant across both model scales and all six evaluation metrics (BERTScore F1, ROUGE-1, ROUGE-2, ROUGE-L, test loss, and perplexity):
+\begin{equation}
+\begin{aligned}
+  \text{LoRA} &> \text{QLoRA} > \text{IA}^3 \\
+              &> \text{Prompt Tuning} > \text{AdaLoRA} > \text{Base}.
+\end{aligned}
+\end{equation}
+Dense FP16 \textbf{LoRA} achieves the highest quality on both 1.5B ($0.8882$ BERTScore F1, $0.3553$ ROUGE-L, $5.60$ PPL) and 3B ($0.8920$ BERTScore F1, $0.3697$ ROUGE-L, $5.11$ PPL---reducing perplexity by $0.82$ below the untuned 3B baseline). Comparing LoRA directly against rank-matched 4-bit \textbf{QLoRA} isolates the exact accuracy cost of NF4 quantization: $-0.0008$ to $-0.0014$ BERTScore F1, $-0.0050$ to $-0.0069$ ROUGE-L, and $+0.0268$ to $+0.0334$ nats of test loss ($+0.14$ to $+0.19$ PPL).
+
+\paragraph{Backbone Scaling vs.\ Adapter Capacity.}
+Doubling the frozen backbone from 1.5B to 3B improves every PEFT method by $+0.0027$ to $+0.0041$ BERTScore F1, $+0.0092$ to $+0.0144$ ROUGE-L, and $-0.093$ to $-0.106$ nats of loss. Notably, 3B \textbf{Prompt Tuning} ($40{,}960$ trainable parameters, $1.6706$ test loss / $5.32$ PPL) achieves substantially lower perplexity than 1.5B \textbf{LoRA} ($2.18\text{M}$ parameters, $1.7229$ loss / $5.60$ PPL), demonstrating that scaling frozen backbone capacity can yield larger language-modeling gains than increasing adapter parameters by $53\times$ on a smaller model.
+
+\subsection{Compute, Storage, and Latency Pareto Trade-Offs}
+
+\begin{table*}[t]
+\centering
+\caption{Parameter footprint, pure adapter weight size (excluding shared tokenizer files), peak allocated VRAM, 3-epoch training wall-clock time, training throughput, mean greedy inference latency, and decoding speed on single NVIDIA Tesla~T4 GPUs.}
+\label{tab:efficiency}
+\small
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{llrrrrrrrr}
+\toprule
+\textbf{Scale} & \textbf{Method} & \textbf{Trainable} & \textbf{\% Base} & \textbf{Adapter} & \textbf{Peak VRAM} & \textbf{Train Time} & \textbf{Train Speed} & \textbf{Latency} & \textbf{Decode} \\
+ &  & \textbf{Params} & \textbf{Params} & \textbf{(MB)} & \textbf{(GiB)} & \textbf{(Hours)} & \textbf{(tok/s)} & \textbf{(ms)} & \textbf{(tok/s)} \\
+\midrule
+\multirow{5}{*}{1.5B}
+ & LoRA (FP16) & 2,179,072 & 0.141\% & 8.34 & 9.15 & \textbf{3.62} & \textbf{491.7} & 3,331 & 17.58 \\
+ & QLoRA (4-bit) & 2,179,072 & 0.141\% & 8.34 & 7.36 & 5.40 & 329.6 & 4,902 & 12.04 \\
+ & IA$^3$ (4-bit) & 265,216 & 0.017\% & 1.02 & \textbf{7.35} & 3.92 & 454.3 & 3,646 & 15.77 \\
+ & Prompt Tuning & \textbf{30,720} & \textbf{0.0020\%} & \textbf{0.12} & 7.60 & 3.67 & 485.6 & \textbf{2,891} & \textbf{19.75} \\
+ & AdaLoRA (4-bit) & 3,269,952 & 0.212\% & 7.31 & 7.36 & 7.05 & 252.5 & 4,644 & 11.55 \\
+\midrule
+\multirow{5}{*}{3B}
+ & LoRA (FP16) & 3,686,400 & 0.119\% & 14.10 & \textbf{7.25} & 5.22 & 341.3 & 4,164 & --- \\
+ & QLoRA (4-bit) & 3,686,400 & 0.119\% & 14.10 & 8.38 & 6.83 & 260.6 & 5,937 & 9.74 \\
+ & IA$^3$ (4-bit) & 414,720 & 0.013\% & 1.59 & 8.35 & 5.75 & 309.8 & 4,781 & 12.17 \\
+ & Prompt Tuning & \textbf{40,960} & \textbf{0.0013\%} & \textbf{0.16} & 8.61 & \textbf{5.17} & \textbf{344.7} & \textbf{3,910} & \textbf{15.47} \\
+ & AdaLoRA (4-bit) & 5,531,328 & 0.179\% & 12.19 & 8.38 & 9.26 & 192.3 & 6,355 & 9.08 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_pareto_frontiers.pdf}
+  \caption{Efficiency Pareto frontiers across all ten PEFT runs: (a)~held-out BERTScore F1 versus pure adapter weight size (log MB), and (b)~held-out BERTScore F1 versus mean greedy generation latency (s). Dash-dot curves trace the 3B Pareto frontier formed by Prompt Tuning, IA$^3$, and LoRA.}
+  \label{fig:pareto}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_training_and_time.pdf}
+  \caption{(a)~Smoothed training loss trajectories across $2{,}253$ optimizer steps ($3$ epochs) on \texttt{Qwen2.5-3B}, and (b)~3-epoch wall-clock training time on single Tesla~T4 GPUs for 1.5B and 3B.}
+  \label{fig:training}
+\end{figure*}
+
+Table~\ref{tab:efficiency} and Figures~\ref{fig:pareto}--\ref{fig:training} detail hardware, storage, and latency efficiency across all methods. Three systems-level regimes emerge:
+
+\paragraph{The 4-Bit NF4 Dequantization Tax.}
+Because Turing-architecture Tesla~T4 GPUs lack native 4-bit Tensor Core instructions, NF4 on-the-fly dequantization introduces substantial runtime overhead. Comparing dense FP16 LoRA against 4-bit QLoRA reveals that LoRA trains $1.49\times$ faster on 1.5B ($3.62\text{ h}$ vs.\ $5.40\text{ h}$) and $1.31\times$ faster on 3B ($5.22\text{ h}$ vs.\ $6.83\text{ h}$), while cutting mean inference latency by $32\%$ on 1.5B ($3{,}331\text{ ms}$ vs.\ $4{,}902\text{ ms}$) and $30\%$ on 3B ($4{,}164\text{ ms}$ vs.\ $5{,}937\text{ ms}$). Consequently, whenever the backbone fits in FP16 memory, standard LoRA strictly Pareto-dominates QLoRA on quality, training speed, and serving latency (Figure~\ref{fig:pareto}b).
+
+\paragraph{Multi-Tenant Storage and Latency Champions.}
+On the storage Pareto frontier (Figure~\ref{fig:pareto}a), \textbf{Prompt Tuning} ($0.12$--$0.16\text{ MB}$), \textbf{IA$^3$} ($1.02$--$1.59\text{ MB}$), and \textbf{LoRA} ($8.34$--$14.10\text{ MB}$) define the entire 3B optimal envelope. Storing $100$ task-specific 3B adapters requires $1.41\text{ GB}$ for LoRA/QLoRA, $159\text{ MB}$ for IA$^3$, and only $15.7\text{ MB}$ for Prompt Tuning. Because Prompt Tuning injects zero internal per-layer forward hooks, it achieves the fastest decoding of any method ($2{,}891\text{ ms}$ / $19.75\text{ tok/s}$ on 1.5B; $3{,}910\text{ ms}$ / $15.47\text{ tok/s}$ on 3B, $59\%$ faster than QLoRA 3B). Meanwhile, IA$^3$ offers the strongest balanced trade-off, retaining $85\%$--$90\%$ of QLoRA's ROUGE-L gain while training $16\%$--$27\%$ faster and decoding $25\%$--$31\%$ faster than QLoRA.
+
+\paragraph{Convergence Regimes.}
+Figure~\ref{fig:training}a tracks step-wise training dynamics on 3B. High-capacity additive adapters (LoRA, QLoRA) reach their lowest validation loss at Epoch~2 (step $1{,}502$) before exhibiting a minor Epoch-3 rebound ($+0.005$ to $+0.008$ nats), whereas lower-capacity methods (IA$^3$, Prompt Tuning, AdaLoRA) decrease monotonically across all $3$ epochs without overfitting.
+
+\subsection{Task-Category Sensitivity}
+Decomposing test performance across the eight Dolly-15k categories reveals where PEFT adaptation concentrates its gains. Format-constrained and context-grounded tasks drive the overwhelming majority of lexical improvement and method separation: on 1.5B \texttt{classification} ($n=197$), Token-F1 climbs from $0.3007$ (Base) to $0.5721$ (LoRA, $+0.2714$) and $0.5581$ (QLoRA), versus $0.5055$ (IA$^3$), $0.4592$ (Prompt Tuning), and $0.4119$ (AdaLoRA). Similar separation appears in \texttt{information\_extraction} ($+0.0944$ peak gain), \texttt{closed\_qa} ($+0.0728$ to $+0.0907$), and \texttt{summarization} ($+0.0401$ to $+0.0528$). In contrast, on factual and open-ended categories (\texttt{open\_qa}, \texttt{brainstorming}) where knowledge resides primarily in frozen pretrained weights, low-perturbation IA$^3$ ties or slightly exceeds QLoRA ($0.2711$ vs.\ $0.2701$ on 3B \texttt{open\_qa}; $0.2159$ vs.\ $0.2091$ on 3B \texttt{brainstorming}).
+
+\subsection{AdaLoRA Adaptive Rank Allocation}
+Despite starting with $50\%$ more trainable parameters ($r_{\mathrm{init}}=12$) and incurring the highest training cost ($7.05\text{ h}$ / $9.26\text{ h}$, $1.31\times$--$1.36\times$ slower than QLoRA) and highest inference latency ($6{,}355\text{ ms}$ on 3B), AdaLoRA ranked last among PEFT methods at both scales. Inspecting AdaLoRA's final learned binary rank masks across all layers exposes a strong projection-level imbalance (Figure~\ref{fig:adalora}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig4_adalora_ranks.pdf}
+  \caption{Mean ($\pm$ SD across layers) final SVD rank allocated by AdaLoRA to each attention projection. Global sensitivity pruning pins \texttt{k\_proj} and \texttt{v\_proj} near $r_{\mathrm{init}}=12$ while pruning \texttt{q\_proj} and \texttt{o\_proj} down to $r=3.53$--$4.50$.}
+  \label{fig:adalora}
+\end{figure}
+
+Rather than distributing capacity evenly around the target budget $\bar{r}=8$, AdaLoRA's global sensitivity threshold pins almost every key and value projection near the upper bound---averaging $r=11.96$ (\texttt{k\_proj}) and $11.86$ (\texttt{v\_proj}) on 1.5B, and $12.00$ (\texttt{k\_proj}) and $11.97$ (\texttt{v\_proj}) on 3B---while aggressively pruning \texttt{q\_proj} and \texttt{o\_proj} down to $r=4.00/4.18$ on 1.5B and $3.53/4.50$ on 3B. Although global mean rank remains $\bar{r}=8.00$, shifting ${\sim}4$ rank units away from \texttt{q\_proj}/\texttt{o\_proj} into \texttt{k\_proj}/\texttt{v\_proj} reduces final pure adapter weight size by $12.4\%$--$13.5\%$ relative to fixed-rank LoRA/QLoRA ($7.31$ vs.\ $8.34\text{ MB}$ on 1.5B; $12.19$ vs.\ $14.10\text{ MB}$ on 3B) and leaves query and output projections severely under-parameterized. Projection-normalized importance scoring or per-module rank floors are therefore advisable when applying AdaLoRA in practice.
+
+\section{Conclusion}
+We presented a controlled multi-scale benchmark of LoRA, QLoRA, IA$^3$, Prompt Tuning, and AdaLoRA on untuned \texttt{Qwen2.5-1.5B} and \texttt{Qwen2.5-3B} models under single-T4 hardware constraints. Our results establish a strictly scale- and metric-invariant quality hierarchy ($\text{LoRA} > \text{QLoRA} > \text{IA}^3 > \text{Prompt Tuning} > \text{AdaLoRA} > \text{Base}$) and delineate clear practical guidelines: (1)~choose \textbf{FP16 LoRA} for peak quality, mergeable zero-overhead serving, and fastest low-rank training whenever VRAM permits; (2)~choose \textbf{QLoRA} when 4-bit base quantization is mandatory to fit larger backbones; (3)~choose \textbf{IA$^3$} for the highest quality-per-megabyte balance ($1.0$--$1.6\text{ MB}$); (4)~choose \textbf{Prompt Tuning} for extreme multi-tenant compression ($0.12$--$0.16\text{ MB}$) and minimal inference latency; and (5)~apply per-projection rank safeguards rather than unconstrained global \textbf{AdaLoRA} pruning.
+
+\section{Author Contributions}
+Each contributor independently fine-tuned and evaluated one PEFT method across both untuned \texttt{Qwen2.5-1.5B} and \texttt{Qwen2.5-3B} checkpoints under the shared protocol: \textbf{Rizwan Abdullah} (\texttt{BSAI23004}, QLoRA), \textbf{Aurangzeb Imran Ayubi} (\texttt{BSAI23021}, LoRA), \textbf{Emmanuel Ilyas} (\texttt{BSAI23032}, IA$^3$), \textbf{Umer Siddiqui} (\texttt{BSAI23038}, AdaLoRA), and \textbf{Syed Agha Ali Shah Kirmani} (\texttt{BSAI23064}, Prompt Tuning). Distinct Git branches are maintained for all methods in \url{https://github.com/ryx9/peft-bench/} to isolate method-specific implementations, configurations, and evaluation artifacts.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

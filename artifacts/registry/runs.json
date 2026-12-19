@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-17T17:03:22.518944+00:00",
+  "updated_at": "2026-12-19T17:19:14.249942+00:00",
   "runs": [
     {
       "run_id": "base-qwen25-15b",
@@ -29,6 +29,176 @@
         "measured_at": "2026-12-11T14:42:37.579803+00:00"
       },
       "artifact_location": "artifacts/runs/base/base-qwen25-3b"
+    },
+    {
+      "run_id": "qwen25-15b-adalora-seed-1",
+      "method": "adalora",
+      "role": "benchmark",
+      "model": "Qwen/Qwen2.5-1.5B",
+      "seed": 1,
+      "attempt": 1,
+      "execution_id": null,
+      "status": "completed",
+      "timestamps": {
+        "created_at": "2026-12-18T15:29:22.588901+00:00",
+        "started_at": "2026-12-18T15:29:22.613973+00:00",
+        "last_updated_at": "2026-12-19T04:55:16.957363+00:00",
+        "completed_at": "2026-12-18T23:53:38.704100+00:00"
+      },
+      "artifact_location": "artifacts/runs/adalora/qwen25-15b-adalora-seed-1"
+    },
+    {
+      "run_id": "qwen25-3b-adalora-seed-1",
+      "method": "adalora",
+      "role": "benchmark",
+      "model": "Qwen/Qwen2.5-3B",
+      "seed": 1,
+      "attempt": 1,
+      "execution_id": null,
+      "status": "completed",
+      "timestamps": {
+        "created_at": "2026-12-18T20:59:58.415900+00:00",
+        "started_at": "2026-12-18T20:59:58.434396+00:00",
+        "last_updated_at": "2026-12-19T11:50:39.278818+00:00",
+        "completed_at": "2026-12-19T08:54:26.925652+00:00"
+      },
+      "artifact_location": "artifacts/runs/adalora/qwen25-3b-adalora-seed-1"
+    },
+    {
+      "run_id": "pilot-qwen25-15b-ia3-s1",
+      "method": "ia3",
+      "role": "pilot",
+      "model": "Qwen/Qwen2.5-1.5B",
+      "seed": 1,
+      "attempt": 1,
+      "execution_id": null,
+      "status": "completed",
+      "timestamps": {
+        "created_at": "2026-12-18T15:30:56.459112+00:00",
+        "started_at": "2026-12-18T15:30:56.463972+00:00",
+        "last_updated_at": "2026-12-18T15:35:39.037205+00:00",
+        "completed_at": "2026-12-18T15:34:43.046310+00:00"
+      },
+      "artifact_location": "artifacts/runs/ia3/pilot-qwen25-15b-ia3-s1"
+    },
+    {
+      "run_id": "pilot-qwen25-3b-ia3-s1",
+      "method": "ia3",
+      "role": "pilot",
+      "model": "Qwen/Qwen2.5-3B",
+      "seed": 1,
+      "attempt": 1,
+      "execution_id": null,
+      "status": "completed",
+      "timestamps": {
+        "created_at": "2026-12-18T16:08:49.669002+00:00",
+        "started_at": "2026-12-18T16:08:49.701381+00:00",
+        "last_updated_at": "2026-12-18T16:17:57.552672+00:00",
+        "completed_at": "2026-12-18T16:16:15.047526+00:00"
+      },
+      "artifact_location": "artifacts/runs/ia3/pilot-qwen25-3b-ia3-s1"
+    },
+    {
+      "run_id": "qwen25-15b-ia3-seed-1",
+      "method": "ia3",
+      "role": "benchmark",
+      "model": "Qwen/Qwen2.5-1.5B",
+      "seed": 1,
+      "attempt": 1,
+      "execution_id": null,
+      "status": "completed",
+      "timestamps": {
+        "created_at": "2026-12-18T15:35:47.977986+00:00",
+        "started_at": "2026-12-18T15:35:47.982302+00:00",
+        "last_updated_at": "2026-12-19T04:16:18.934066+00:00",
+        "completed_at": "2026-12-18T19:31:09.077426+00:00"
+      },
+      "artifact_location": "artifacts/runs/ia3/qwen25-15b-ia3-seed-1"
+    },
+    {
+      "run_id": "qwen25-3b-ia3-seed-1",
+      "method": "ia3",
+      "role": "benchmark",
+      "model": "Qwen/Qwen2.5-3B",
+      "seed": 1,
+      "attempt": 1,
+      "execution_id": null,
+      "status": "completed",
+      "timestamps": {
+        "created_at": "2026-12-18T16:18:14.078372+00:00",
+        "started_at": "2026-12-18T16:18:14.108164+00:00",
+        "last_updated_at": "2026-12-19T16:07:23.306006+00:00",
+        "completed_at": "2026-12-19T04:13:07.195835+00:00"
+      },
+      "artifact_location": "artifacts/runs/ia3/qwen25-3b-ia3-seed-1"
+    },
+    {
+      "run_id": "qwen25-15b-lora-seed-1",
+      "method": "lora",
+      "role": "benchmark",
+      "model": "Qwen/Qwen2.5-1.5B",
+      "seed": 1,
+      "attempt": 1,
+      "execution_id": null,
+      "status": "completed",
+      "timestamps": {
+        "created_at": "2026-12-17T08:30:42.510402+00:00",
+        "started_at": "2026-12-17T08:30:42.536406+00:00",
+        "last_updated_at": "2026-12-17T14:16:17.754491+00:00",
+        "completed_at": "2026-12-17T12:08:30.269870+00:00"
+      },
+      "artifact_location": "artifacts/runs/lora/qwen25-15b-lora-seed-1"
+    },
+    {
+      "run_id": "qwen25-3b-lora-seed-1",
+      "method": "lora",
+      "role": "benchmark",
+      "model": "Qwen/Qwen2.5-3B",
+      "seed": 1,
+      "attempt": 1,
+      "execution_id": null,
+      "status": "completed",
+      "timestamps": {
+        "created_at": "2026-12-18T02:42:31.454868+00:00",
+        "started_at": "2026-12-18T02:42:31.461015+00:00",
+        "last_updated_at": "2026-12-18T07:56:30.982586+00:00",
+        "completed_at": "2026-12-18T07:56:30.981762+00:00"
+      },
+      "artifact_location": "artifacts/runs/lora/qwen25-3b-lora-seed-1"
+    },
+    {
+      "run_id": "qwen25-15b-prompt-tuning-seed-1",
+      "method": "prompt_tuning",
+      "role": "benchmark",
+      "model": "Qwen/Qwen2.5-1.5B",
+      "seed": 1,
+      "attempt": 1,
+      "execution_id": null,
+      "status": "completed",
+      "timestamps": {
+        "created_at": "2026-12-18T19:35:56.398399+00:00",
+        "started_at": "2026-12-18T19:35:56.503539+00:00",
+        "last_updated_at": "2026-12-19T13:23:12.501732+00:00",
+        "completed_at": "2026-12-18T23:17:31.710083+00:00"
+      },
+      "artifact_location": "artifacts/runs/prompt_tuning/qwen25-15b-prompt-tuning-seed-1"
+    },
+    {
+      "run_id": "qwen25-3b-prompt-tuning-seed-1",
+      "method": "prompt_tuning",
+      "role": "benchmark",
+      "model": "Qwen/Qwen2.5-3B",
+      "seed": 1,
+      "attempt": 1,
+      "execution_id": null,
+      "status": "completed",
+      "timestamps": {
+        "created_at": "2026-12-18T19:35:56.396324+00:00",
+        "started_at": "2026-12-18T19:35:56.500375+00:00",
+        "last_updated_at": "2026-12-19T13:23:12.628166+00:00",
+        "completed_at": "2026-12-19T00:47:30.966953+00:00"
+      },
+      "artifact_location": "artifacts/runs/prompt_tuning/qwen25-3b-prompt-tuning-seed-1"
     },
     {
       "run_id": "pilot-qwen25-15b-s1",

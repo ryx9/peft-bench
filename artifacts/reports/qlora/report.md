@@ -1,6 +1,6 @@
 # QLoRA Benchmark Report: Qwen2.5-1.5B vs Qwen2.5-3B on Dolly 15K
 
-_Generated at 2026-12-17T17:03:27.542548+00:00 from validated run artifacts._
+_Generated at 2026-12-19T16:39:29.043951+00:00 from validated run artifacts._
 
 ## 1. Executive Summary
 

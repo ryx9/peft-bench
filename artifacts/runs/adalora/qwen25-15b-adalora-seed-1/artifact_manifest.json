@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0",
+  "run_id": "qwen25-15b-adalora-seed-1",
+  "generated_at": "2026-12-19T04:55:22.580863+00:00",
+  "files": [
+    {
+      "path": "config.json",
+      "size_bytes": 802,
+      "sha256": "f44ad9484757b6f34e85c34b981f5c6240adeca6541d73d9ff17a095062553a3"
+    },
+    {
+      "path": "metrics.json",
+      "size_bytes": 22125,
+      "sha256": "88c50919a19a7717ab1db1066937c30a7a0ee8c5f4118f17b38a39a03bcf541c"
+    },
+    {
+      "path": "train_log.jsonl",
+      "size_bytes": 46586,
+      "sha256": "2c11d01c5c720990f4a147b8bc09574836aef90d8d724301b1c66f7e06521754"
+    },
+    {
+      "path": "eval_metrics.json",
+      "size_bytes": 747,
+      "sha256": "ce26446260f51a3dda790f3d36a2cd3d74f90bdc25a489339cbbba53a6fad012"
+    },
+    {
+      "path": "predictions.jsonl",
+      "size_bytes": 1091880,
+      "sha256": "b4027e5431c1d1c0d9d7158df2c30d5d161efc6b62299662cf9f67a88c6edb6a"
+    },
+    {
+      "path": "checkpoint/README.md",
+      "size_bytes": 5181,
+      "sha256": "dd5c4b2aaff2acc69d4f762010a2a59cd61ccf8aae8c0fa7d2a01f6e44d43acb"
+    },
+    {
+      "path": "checkpoint/adapter_config.json",
+      "size_bytes": 24013,
+      "sha256": "4054cea6c6b79fa489cc69ab8fe1abe30ed7beb8f076779f40bb76db8fd30e66"
+    },
+    {
+      "path": "checkpoint/adapter_model.safetensors",
+      "size_bytes": 7640200,
+      "sha256": "5e57578d8447e2fe4be46908f8a585d4e402e72bc8f29bd520cc015d981713bf"
+    },
+    {
+      "path": "checkpoint/chat_template.jinja",
+      "size_bytes": 2427,
+      "sha256": "44d5f08f3f72b837eaad09f13a54c1f9f4eb58d75240334548b7fd52a5437fa5"
+    },
+    {
+      "path": "checkpoint/tokenizer.json",
+      "size_bytes": 11421892,
+      "sha256": "3fd169731d2cbde95e10bf356d66d5997fd885dd8dbb6fb4684da3f23b2585d8"
+    },
+    {
+      "path": "checkpoint/tokenizer_config.json",
+      "size_bytes": 697,
+      "sha256": "ddb9f850ca6559a928bb25d511f72e3c6eff81395334a4e0eeec670448333d09"
+    },
+    {
+      "path": "checkpoint/training_args.bin",
+      "size_bytes": 5393,
+      "sha256": "6b7dbc1a5a9454a98031e984ae5a27f4c88868b41e0d7765c255145f83d9f4f6"
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "schema_version": "1.0",
+  "run_id": "pilot-qwen25-3b-ia3-s1",
+  "method": "ia3",
+  "phase": "pilot",
+  "status": "completed",
+  "model": {
+    "id": "Qwen/Qwen2.5-3B",
+    "revision": "3aab1f1954e9cc14eb9509a215f9e5ca08227a9b",
+    "parameters": 1699087360
+  },
+  "dataset": {
+    "id": "databricks/databricks-dolly-15k",
+    "revision": "2537fb912ac88184",
+    "split_manifest": "0ca4b57d6b39d03eec71aad582af5807cb22a54e8ba7ca91767614faed637a52",
+    "train_examples": 12009,
+    "validation_examples": 1501,
+    "test_examples": 1501,
+    "tokenization_summary": {
+      "train": {
+        "examples": 12009,
+        "truncated_examples": 0,
+        "total_input_tokens": 2136350,
+        "total_response_tokens": 853015
+      },
+      "validation": {
+        "examples": 1501,
+        "truncated_examples": 0,
+        "total_input_tokens": 266584,
+        "total_response_tokens": 106189
+      }
+    }
+  },
+  "seed": 1,
+  "quantization": {
+    "method": "IA3",
+    "bits": 4,
+    "quant_type": "nf4",
+    "double_quant": true,
+    "compute_dtype": "float16"
+  },
+  "adapter": {
+    "rank": null,
+    "alpha": null,
+    "dropout": null,
+    "target_modules": [
+      "k_proj",
+      "v_proj",
+      "down_proj"
+    ],
+    "feedforward_modules": [
+      "down_proj"
+    ],
+    "trainable_parameters": 414720,
+    "trainable_percentage": 0.024408397694159763,
+    "adapter_size_mb": 12.500713348388672,
+    "checkpoint_path": "/content/drive/MyDrive/peft-bench-ia3/runs/ia3/pilot-qwen25-3b-ia3-s1/checkpoint",
+    "checkpoint_saved": true
+  },
+  "training": {
+    "epochs": 3,
+    "max_sequence_length": 512,
+    "micro_batch_size": 1,
+    "gradient_accumulation_steps": 16,
+    "effective_batch_size": 16,
+    "optimizer": "paged_adamw_8bit",
+    "learning_rate": 0.001,
+    "training_time_seconds": 342.5102529525757,
+    "tokens_per_second": 16.620418765230227,
+    "peak_vram_allocated_mb": 8550.11962890625,
+    "peak_vram_reserved_mb": 13804.0,
+    "train_loss": [],
+    "response_only_validation_loss": [
+      {
+        "step": 2,
+        "loss": 1.781659722328186
+      }
+    ],
+    "segment_started_at": "2026-12-18T16:08:49.701381+00:00",
+    "accumulated_seconds": 342.5102529525757,
+    "final_train_loss": 1.8640111684799194,
+    "train_samples_per_second": 0.094
+  },
+  "evaluation": {
+    "bertscore_precision": 0.8706074953079224,
+    "bertscore_recall": 0.8729101419448853,
+    "bertscore_f1": 0.8712670207023621,
+    "rouge1": 0.35881766266377757,
+    "rouge2": 0.22177749942455827,
+    "rougeL": 0.23140708899249632,
+    "response_only_loss": 1.6907911303872367,
+    "perplexity": 5.423769917439462
+  },
+  "inference": {
+    "latency_ms": 7535.2897966,
+    "time_to_first_token_ms": 122.00460899998689,
+    "tokens_per_second": 10.643253566198219,
+    "batch_size": 1,
+    "generation_config": {
+      "batch_size": 1,
+      "max_new_tokens": 128,
+      "do_sample": false,
+      "warmup_examples": 2
+    }
+  },
+  "environment": {
+    "gpu_name": "Tesla T4",
+    "gpu_vram_mb": 14912.6875,
+    "cuda_version": "13.0",
+    "python_version": "3.13.18",
+    "torch_version": "2.14.1+cu130",
+    "transformers_version": "5.24.1",
+    "peft_version": "0.22.0",
+    "trl_version": "1.20.0",
+    "bitsandbytes_version": "0.50.2"
+  },
+  "timestamps": {
+    "created_at": "2026-12-18T16:08:49.669002+00:00",
+    "started_at": "2026-12-18T16:08:49.701381+00:00",
+    "last_updated_at": "2026-12-18T16:17:57.552672+00:00",
+    "completed_at": "2026-12-18T16:16:15.047526+00:00"
+  },
+  "warnings": [],
+  "errors": [],
+  "deviations": []
+}

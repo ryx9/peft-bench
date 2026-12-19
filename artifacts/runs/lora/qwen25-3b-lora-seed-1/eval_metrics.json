@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "run_id": "qwen25-3b-lora-seed-1",
+  "model_id": "Qwen/Qwen2.5-3B",
+  "method": "LoRA-fp16",
+  "split": "test",
+  "n": 1501,
+  "measured_at": null,
+  "bertscore_precision": null,
+  "bertscore_recall": null,
+  "bertscore_f1": 0.8919921517372131,
+  "rouge1": 0.43978952435608726,
+  "rouge2": 0.25753786247079063,
+  "rougeL": 0.3697396668911449,
+  "bertscore_model": "roberta-large",
+  "bertscore_rescale_with_baseline": false,
+  "response_only_loss": 1.6303420132249826,
+  "perplexity": 5.10562060973104,
+  "mean_latency_ms": 4164.01265242368,
+  "mean_ttft_ms": null,
+  "mean_generation_tokens_per_second": null,
+  "decoding": {
+    "batch_size": 1,
+    "max_new_tokens": 128,
+    "do_sample": false,
+    "warmup_examples": 2
+  },
+  "warnings": [
+    "bertscore_precision, bertscore_recall, mean_ttft_ms, mean_generation_tokens_per_second and measured_at were not retained: the scoring pass printed only a subset of keys and the Kaggle interactive session output was not committed.",
+    "All non-null values are measured outputs of the completed 3B LoRA run (n=1501, greedy decoding, eval_bs=8 parity re-measurement recorded separately in metrics.json)."
+  ]
+}

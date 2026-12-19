@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "run_id": "pilot-qwen25-3b-ia3-s1",
+  "generated_at": "2026-12-19T16:16:32.305687+00:00",
+  "files": [
+    {
+      "path": "config.json",
+      "size_bytes": 86,
+      "sha256": "a574f5ad2700402affd9d0f16bca6880d111011ae5ab1533f21f47526db27795"
+    },
+    {
+      "path": "metrics.json",
+      "size_bytes": 3678,
+      "sha256": "67a39ed12a3b899bdbf042634d5595f9dc79b65bd78df81779cc41b6a6fd9470"
+    },
+    {
+      "path": "train_log.jsonl",
+      "size_bytes": 469,
+      "sha256": "edb26d696a66ea0af147534d30a4d14ae64a8da7715f55527fa311a4d41b1c59"
+    },
+    {
+      "path": "eval_metrics.json",
+      "size_bytes": 736,
+      "sha256": "97a1a1353ed056a051bfeea5f2719bf63d0c71152fc2767e783f8bb148f54cab"
+    },
+    {
+      "path": "predictions.jsonl",
+      "size_bytes": 3955,
+      "sha256": "f208d73bca96dccf9b05401bec779a19239b4c16572b885703ec0a36e2a31577"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "run_id": "qwen25-3b-ia3-seed-1",
+  "model_id": "Qwen/Qwen2.5-3B",
+  "split": "test",
+  "n": 1501,
+  "measured_at": "2026-12-19T16:07:23.306006+00:00",
+  "bertscore_precision": 0.8948458433151245,
+  "bertscore_recall": 0.8838865756988525,
+  "bertscore_f1": 0.8887165784835815,
+  "rouge1": 0.4238664521088224,
+  "rouge2": 0.23649941869873417,
+  "rougeL": 0.3510618032089037,
+  "response_only_loss": 1.6637256896322132,
+  "perplexity": 5.278941951330443,
+  "mean_latency_ms": 4780.453270098585,
+  "mean_ttft_ms": 127.8890636129231,
+  "mean_generation_tokens_per_second": 12.17009022947949,
+  "decoding": {
+    "batch_size": 1,
+    "max_new_tokens": 128,
+    "do_sample": false,
+    "warmup_examples": 2
+  }
+}

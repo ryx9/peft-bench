@@ -1,0 +1,133 @@
+{
+  "methods": [
+    "adalora",
+    "ia3",
+    "lora",
+    "prompt_tuning",
+    "qlora"
+  ],
+  "total_benchmark_runs": 10,
+  "qlora_run_count": 2,
+  "category_counts": {
+    "brainstorming": 170,
+    "classification": 197,
+    "information_extraction": 148,
+    "summarization": 136,
+    "open_qa": 395,
+    "creative_writing": 54,
+    "general_qa": 210,
+    "closed_qa": 191
+  },
+  "category_token_f1": {
+    "base|Qwen/Qwen2.5-1.5B": {
+      "brainstorming": 0.1870830820411066,
+      "classification": 0.30074991641313,
+      "information_extraction": 0.3781192741853017,
+      "summarization": 0.3884524970531686,
+      "open_qa": 0.2602129451474932,
+      "creative_writing": 0.27171623001502687,
+      "general_qa": 0.2683274050946333,
+      "closed_qa": 0.37565893498581227
+    },
+    "base|Qwen/Qwen2.5-3B": {
+      "brainstorming": 0.1924091799190092,
+      "classification": 0.3450632799502274,
+      "information_extraction": 0.4093088832370618,
+      "summarization": 0.41229501024350007,
+      "open_qa": 0.2354731631663037,
+      "creative_writing": 0.2504310975684093,
+      "general_qa": 0.2783283389484403,
+      "closed_qa": 0.35990402079838196
+    },
+    "adalora|Qwen/Qwen2.5-1.5B": {
+      "brainstorming": 0.1811501696824245,
+      "classification": 0.41188281732813414,
+      "information_extraction": 0.40025737853802207,
+      "summarization": 0.40667095057731023,
+      "open_qa": 0.26259578635779457,
+      "creative_writing": 0.21837167297602664,
+      "general_qa": 0.24942472239951738,
+      "closed_qa": 0.41332129820848207
+    },
+    "adalora|Qwen/Qwen2.5-3B": {
+      "brainstorming": 0.1933914061210143,
+      "classification": 0.48461440396674815,
+      "information_extraction": 0.43174079813713323,
+      "summarization": 0.42243319345127744,
+      "open_qa": 0.26797966006001006,
+      "creative_writing": 0.23117687556941802,
+      "general_qa": 0.2679628835307404,
+      "closed_qa": 0.402796641125108
+    },
+    "ia3|Qwen/Qwen2.5-1.5B": {
+      "brainstorming": 0.19095380145093294,
+      "classification": 0.5055360976570883,
+      "information_extraction": 0.4389269280132017,
+      "summarization": 0.4296565979192469,
+      "open_qa": 0.269330407188296,
+      "creative_writing": 0.2357326962573779,
+      "general_qa": 0.2565208856670451,
+      "closed_qa": 0.4262171929125734
+    },
+    "ia3|Qwen/Qwen2.5-3B": {
+      "brainstorming": 0.21589236993289743,
+      "classification": 0.5397113767956357,
+      "information_extraction": 0.4599376179289102,
+      "summarization": 0.4280387636848011,
+      "open_qa": 0.271086390880226,
+      "creative_writing": 0.24721811162988322,
+      "general_qa": 0.276246861090723,
+      "closed_qa": 0.428442888939307
+    },
+    "lora|Qwen/Qwen2.5-1.5B": {
+      "brainstorming": 0.1969154049042818,
+      "classification": 0.5721164122089729,
+      "information_extraction": 0.45216245962976315,
+      "summarization": 0.43168479487412637,
+      "open_qa": 0.2673770487273254,
+      "creative_writing": 0.23990932173065324,
+      "general_qa": 0.2618093372449523,
+      "closed_qa": 0.4485405098211202
+    },
+    "prompt_tuning|Qwen/Qwen2.5-1.5B": {
+      "brainstorming": 0.18874113901294653,
+      "classification": 0.45916636201860134,
+      "information_extraction": 0.42323514450314015,
+      "summarization": 0.4254748966069325,
+      "open_qa": 0.2630383653189634,
+      "creative_writing": 0.22300171026297905,
+      "general_qa": 0.2517955689945616,
+      "closed_qa": 0.4260714502902853
+    },
+    "prompt_tuning|Qwen/Qwen2.5-3B": {
+      "brainstorming": 0.19556328156770078,
+      "classification": 0.5025369240997115,
+      "information_extraction": 0.4261144793684199,
+      "summarization": 0.437450463035995,
+      "open_qa": 0.26968985458136746,
+      "creative_writing": 0.2441162144244241,
+      "general_qa": 0.2611602020483582,
+      "closed_qa": 0.4215262661665642
+    },
+    "qlora|Qwen/Qwen2.5-1.5B": {
+      "brainstorming": 0.20030295713945367,
+      "classification": 0.5581064376574292,
+      "information_extraction": 0.4725192198603503,
+      "summarization": 0.44126276111434704,
+      "open_qa": 0.258669879489376,
+      "creative_writing": 0.2295532947385128,
+      "general_qa": 0.2606490246165294,
+      "closed_qa": 0.4314232879203677
+    },
+    "qlora|Qwen/Qwen2.5-3B": {
+      "brainstorming": 0.2090636603901406,
+      "classification": 0.5970068512228652,
+      "information_extraction": 0.46681025038912916,
+      "summarization": 0.4524492397463572,
+      "open_qa": 0.27014632845304304,
+      "creative_writing": 0.24852988660171668,
+      "general_qa": 0.26310880093630945,
+      "closed_qa": 0.45058182616563175
+    }
+  }
+}

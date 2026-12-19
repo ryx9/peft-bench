@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "run_id": "qwen25-3b-adalora-seed-1",
+  "model_id": "Qwen/Qwen2.5-3B",
+  "split": "test",
+  "n": 1501,
+  "measured_at": "2026-12-19T11:50:39.249745+00:00",
+  "bertscore_precision": 0.8920122385025024,
+  "bertscore_recall": 0.8795124292373657,
+  "bertscore_f1": 0.8850839138031006,
+  "rouge1": 0.40883015188518923,
+  "rouge2": 0.21669234854085073,
+  "rougeL": 0.33316395356718437,
+  "response_only_loss": 1.6817430247605054,
+  "perplexity": 5.3749164234137154,
+  "mean_latency_ms": 6355.092486034626,
+  "mean_ttft_ms": 139.43441796335546,
+  "mean_generation_tokens_per_second": 9.077372479735944,
+  "decoding": {
+    "batch_size": 1,
+    "max_new_tokens": 128,
+    "do_sample": false,
+    "warmup_examples": 2
+  }
+}
