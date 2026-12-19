@@ -27,7 +27,7 @@ def tokenize_example(example, tokenizer, max_length=512, template=None):
     p = p[:max(0, max_length - 1)]
     r = r[:max(0, max_length - len(p))]
     ids = p + r
-    labels = list(ids)
+    labels = [-100] * len(p) + r
     if len(labels) < len(ids):
         labels += [-100] * (len(ids) - len(labels))
     return {"input_ids": ids, "attention_mask": [1] * len(ids), "labels": labels,
