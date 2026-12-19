@@ -1,6 +1,25 @@
-# PEFT benchmark: QLoRA and IA3
+# PEFT-Bench: A Comparative Study of Parameter-Efficient Fine-Tuning Methods for LLMs
 
-Reproducible QLoRA and IA3 SFT benchmarks for Qwen2.5-1.5B and Qwen2.5-3B on Dolly 15K. QLoRA uses 4-bit NF4, double quantization, FP16 compute, rank 8, alpha 16, dropout 0.05, and q/k/v/o projections. IA3 uses the same quantization and dataset controls, with `k_proj`, `v_proj`, and `down_proj` targets. Both use seed 1 per model and the fixed 80/10/10 split. Data is CC BY-SA 3.0; see `artifacts/data/ATTRIBUTION.txt` and the dataset card before redistribution.
+Unified, reproducible benchmark comparing five PEFT methods — **LoRA (FP16)**, **QLoRA (4-bit)**, **IA³ (4-bit)**, **AdaLoRA (4-bit)**, and **Prompt Tuning** — on untuned **Qwen2.5-1.5B** and **Qwen2.5-3B** models using Databricks **Dolly-15k** under a shared 80/10/10 split, 3-epoch budget, and greedy held-out evaluation (`n = 1,501`).
+
+## Team & Branch Ownership
+
+| Member | Roll No. | Method (1.5B & 3B) | Package | Branch |
+| --- | --- | --- | --- | --- |
+| Rizwan Abdullah (`@ryx9`) | BSAI23004 | QLoRA (4-bit) + Base | `src/qlora_bench` | `master` |
+| Aurangzeb Imran Ayubi (`@aurangzebmalik`) | BSAI23021 | LoRA (FP16) | `src/lora_bench` | `lora-feat` |
+| Emmanuel Ilyas (`@EmmanuelI-lyas`) | BSAI23032 | IA³ (4-bit) | `src/qlora_bench` | `feat/ia3` |
+| Umer Siddiqui (`@umer-siddiqui-06`) | BSAI23038 | AdaLoRA (4-bit) | `src/adalora_bench` | `adalora` |
+| Syed Agha Ali Shah Kirmani (`@AghaAliShah`) | BSAI23064 | Prompt Tuning | `src/prompt_tuning_bench` | `feat/prompt-tuning` |
+
+## Reports & Presentation
+
+- **ArXiv-style Paper (PDF & LaTeX)**: [`docs/paper/PEFT_Bench_ArXiv_Paper.pdf`](docs/paper/PEFT_Bench_ArXiv_Paper.pdf) · [`docs/paper/main.tex`](docs/paper/main.tex)
+- **Presentation Deck (PPTX & PDF)**: [`docs/slides/PEFT_Benchmark_Presentation.pptx`](docs/slides/PEFT_Benchmark_Presentation.pptx) · [`docs/slides/PEFT_Benchmark_Presentation.pdf`](docs/slides/PEFT_Benchmark_Presentation.pdf)
+- **Summary & Analysis Reports**: [`docs/PEFT_Benchmark_Summary_Report.pdf`](docs/PEFT_Benchmark_Summary_Report.pdf) · [`docs/PEFT_Benchmark_Analysis_Report.pdf`](docs/PEFT_Benchmark_Analysis_Report.pdf)
+- **Unified Registry & Per-Method Artifacts**: `artifacts/registry/`, `artifacts/runs/<method>/`, `artifacts/reports/<method>/`
+
+Data is CC BY-SA 3.0; see `artifacts/data/ATTRIBUTION.txt` and the dataset card before redistribution.
 
 ## Setup
 
