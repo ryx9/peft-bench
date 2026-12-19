@@ -48,12 +48,15 @@ def train(cfg, root, run_id, ds, ids, manifest, optimizer, deviations,
     m["model"].update({"parameters": tot, "revision": getattr(model.config, "_commit_hash", None)})
     atomic_json(mp, m)
 
-    args = TrainingArguments(
+    import inspect
+    _sig = inspect.signature(TrainingArguments.__init__).parameters
+    _eval_key = 'eval_strategy' if 'eval_strategy' in _sig else 'evaluation_strategy'
+    args = TrainingArguments(**{_eval_key: 'epoch'},
         output_dir=str(run / "trainer"), num_train_epochs=cfg.epochs,
         per_device_train_batch_size=cfg.micro_bs, gradient_accumulation_steps=cfg.grad_accum,
-        per_device_eval_batch_size=8, learning_rate=cfg.lr, logging_steps=10,
+        per_device_eval_batch_size=cfg.eval_bs, learning_rate=cfg.lr, logging_steps=10,
         save_strategy="steps", save_steps=100, save_total_limit=2,
-        evaluation_strategy="epoch", gradient_checkpointing=True, fp16=True,
+        gradient_checkpointing=True, fp16=True,
         optim=optimizer, report_to=[], max_steps=max_steps if max_steps else -1,
         seed=cfg.seed, remove_unused_columns=False)
 
