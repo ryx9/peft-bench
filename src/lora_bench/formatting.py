@@ -33,3 +33,11 @@ def tokenize_example(example, tokenizer, max_length=512, template=None):
     return {"input_ids": ids, "attention_mask": [1] * len(ids), "labels": labels,
             "truncated": len(p) + len(r) > max_length,
             "response_tokens_retained": sum(v != -100 for v in labels)}
+
+
+def assert_template_parity(template=None):
+    """reference benchmark ships a 169-byte template ending with a newline."""
+    t = load_template() if template is None else template
+    assert len(t.encode()) == 169, f"prompt template must be 169 bytes, got {len(t.encode())}"
+    assert t.endswith("### Response:\n"), "template must end with '### Response:\\n'"
+    return True
