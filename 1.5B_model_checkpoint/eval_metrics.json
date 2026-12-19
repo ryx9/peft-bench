@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "run_id": "qwen25-15b-lora-seed-1",
+  "model_id": "Qwen/Qwen2.5-1.5B",
+  "method": "LoRA-fp16",
+  "split": "test",
+  "n": 1501,
+  "measured_at": "2026-12-17T14:16:16.930351+00:00",
+  "bertscore_precision": 0.8941583037376404,
+  "bertscore_recall": 0.8834463357925415,
+  "bertscore_f1": 0.8881920576095581,
+  "rouge1": 0.42088626209996083,
+  "rouge2": 0.2415364232322053,
+  "rougeL": 0.3552657299406604,
+  "bertscore_model": "roberta-large",
+  "bertscore_rescale_with_baseline": false,
+  "response_only_loss": 1.7228953446143087,
+  "perplexity": 5.600721028904061,
+  "mean_latency_ms": 3331.0350805123267,
+  "mean_ttft_ms": 68.66491421318914,
+  "mean_generation_tokens_per_second": 17.584609173284978,
+  "decoding": {
+    "batch_size": 1,
+    "max_new_tokens": 128,
+    "do_sample": false,
+    "warmup_examples": 2
+  }
+}
