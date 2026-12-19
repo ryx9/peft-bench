@@ -1,0 +1,34 @@
+schema_version: "1.0"
+dataset:
+  id: databricks/databricks-dolly-15k
+  revision: null
+  license: CC BY-SA 3.0
+  split_seed: 2025
+  fractions: [0.8, 0.1, 0.1]
+  max_sequence_length: 512
+models:
+  - id: Qwen/Qwen2.5-1.5B
+    label: 1.5B
+  - id: Qwen/Qwen2.5-3B
+    label: 3B
+seeds: [1]
+prompt_tuning:
+  # Prompt Tuning (Lester et al., 2021): 20 learned virtual-token embeddings prepended to the input.
+  # Virtual tokens are ADDED on top of the 512-token text budget (text/labels are unchanged).
+  bits: 4                    # 4 = NF4 base (same precision as the untuned baselines); null = FP16 base
+  compute_dtype: float16
+  num_virtual_tokens: 20
+  init: text                 # text | random
+  init_text: "Below is an instruction that describes a task. Write a response that appropriately completes the request."
+  learning_rate: 0.03        # soft prompts need a much higher LR than LoRA (2e-4); validate in the 2-step pilot + short run
+  optimizer: adamw_torch     # only ~31k-41k trainable params; no need for paged 8-bit AdamW
+training:
+  epochs: 3
+  micro_batch_size: 1
+  effective_batch_size: 16
+  gradient_accumulation_steps: 16
+  gradient_checkpointing: true
+evaluation:
+  max_new_tokens: 128
+  batch_size: 1
+  do_sample: false
