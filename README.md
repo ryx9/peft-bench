@@ -14,7 +14,7 @@
 
 [**Read Benchmark Report (PDF)**](docs/report/PEFT_Benchmark_Report.pdf) · [**View Presentation Slides (PDF)**](docs/slides/PEFT_Benchmark_Presentation.pdf) · [**Download Deck (PPTX)**](docs/slides/PEFT_Benchmark_Presentation.pptx) · [**Explore Results (CSV)**](artifacts/registry/results.csv)
 
-[Key Findings](#key-findings) · [Benchmark Results & Plots](#benchmark-results--plots) · [PEFT Methods & Protocol](#peft-methods--controlled-protocol) · [CLI Quickstart](#cli-quickstart) · [Repository Navigator](#repository-navigator) · [Team](#team--contributions)
+[Benchmark Results & Plots](#benchmark-results--plots) · [PEFT Methods & Protocol](#peft-methods--controlled-protocol) · [CLI Quickstart](#cli-quickstart) · [Repository Navigator](#repository-navigator) · [Team](#team--contributions) · [Key Findings](#key-findings)
 
 </div>
 
@@ -23,24 +23,6 @@
 **PEFT-Bench** is a unified, reproducible benchmark comparing five distinct Parameter-Efficient Fine-Tuning paradigms — **LoRA (FP16)**, **QLoRA (4-bit NF4)**, **IA³ (4-bit)**, **AdaLoRA (4-bit)**, and **Prompt Tuning (4-bit)** — on **untuned** `Qwen2.5-1.5B` and `Qwen2.5-3B` base models over `databricks/databricks-dolly-15k` under a single controlled protocol (`12,009 / 1,501 / 1,501` deterministic split, response-only loss masking, 3 epochs / `2,253` steps, greedy held-out decoding on single NVIDIA Tesla T4 GPUs).
 
 Evaluating **untuned base checkpoints** rather than instruction-tuned models isolates genuine instruction adaptation from pre-existing alignment, while running all five methods through one unified package ([`src/peft_bench/`](src/peft_bench/)) ensures exact apples-to-apples comparisons.
-
----
-
-## Key Findings
-
-> [!IMPORTANT]
-> **Strict Cross-Scale & Cross-Metric Rank Invariance**
-> Across both model scales (`1.5B` and `3B`) and **all six** evaluated quality metrics (BERTScore F1, ROUGE-1, ROUGE-2, ROUGE-L, response-only test loss, and perplexity), the five methods follow the exact same ranking:
->
-> **LoRA (FP16)  >  QLoRA (4-bit)  >  IA³ (4-bit)  >  Prompt Tuning (4-bit)  >  AdaLoRA (4-bit)  >  Untuned Base**
-
-| Goal / Deployment Constraint | Recommended Method | Why It Wins (Measured on Qwen2.5-3B / Tesla T4) |
-| :--- | :--- | :--- |
-| **Peak quality & zero-overhead serving** | **LoRA (FP16)** | `#1` on every metric (`0.8920` BERTScore F1, `0.3697` ROUGE-L, `5.11` PPL); lossless weight merging; **`1.31×–1.49×` faster training** and **`1.43×–1.47×` lower latency** than QLoRA by avoiding Turing NF4 dequantization overhead. |
-| **Larger backbones under tight VRAM** | **QLoRA (4-bit NF4)** | Retains nearly all of LoRA's quality (`-0.0008` to `-0.0014` BERTScore F1) while compressing the frozen backbone into 4-bit NormalFloat with double quantization. |
-| **Best quality-per-megabyte balance** | **IA³ (4-bit)** | Captures **`85%–90%` of QLoRA's ROUGE-L gain** with **`8.2×–8.9×` smaller adapters** (`1.02–1.59 MB`), while training `16%–27%` faster and decoding `25%–31%` faster than QLoRA. |
-| **Extreme multi-tenant storage & fastest decode** | **Prompt Tuning (4-bit)** | **`71×–90×` smaller adapters** (`0.12–0.16 MB` — 100 3B adapters fit in `15.7 MB`), fastest 3B training (`5.17 h`), and **lowest decoding latency** (`2.89 s` / `3.91 s`) with zero internal per-layer hooks. |
-| **Adaptive SVD pruning caution** | **AdaLoRA (4-bit)** | Ranked 5th despite starting with `50%` more parameters (`r_init=12`) and taking longest (`7.05 h` / `9.26 h`). Global sensitivity pruning saturates narrow GQA `k_proj`/`v_proj` (`r ≈ 12.0`) while starving `q_proj`/`o_proj` (`r ≈ 3.5–4.5`). |
 
 ---
 
@@ -292,3 +274,21 @@ If you reference this benchmark or report, please cite:
 ```
 
 Dataset [`databricks/databricks-dolly-15k`](https://huggingface.co/datasets/databricks/databricks-dolly-15k) is licensed under **CC BY-SA 3.0** — see [`artifacts/data/ATTRIBUTION.txt`](artifacts/data/ATTRIBUTION.txt).
+
+---
+
+## Key Findings
+
+> [!IMPORTANT]
+> **Strict Cross-Scale & Cross-Metric Rank Invariance**
+> Across both model scales (`1.5B` and `3B`) and **all six** evaluated quality metrics (BERTScore F1, ROUGE-1, ROUGE-2, ROUGE-L, response-only test loss, and perplexity), the five methods follow the exact same ranking:
+>
+> **LoRA (FP16)  >  QLoRA (4-bit)  >  IA³ (4-bit)  >  Prompt Tuning (4-bit)  >  AdaLoRA (4-bit)  >  Untuned Base**
+
+| Goal / Deployment Constraint | Recommended Method | Why It Wins (Measured on Qwen2.5-3B / Tesla T4) |
+| :--- | :--- | :--- |
+| **Peak quality & zero-overhead serving** | **LoRA (FP16)** | `#1` on every metric (`0.8920` BERTScore F1, `0.3697` ROUGE-L, `5.11` PPL); lossless weight merging; **`1.31×–1.49×` faster training** and **`1.43×–1.47×` lower latency** than QLoRA by avoiding Turing NF4 dequantization overhead. |
+| **Larger backbones under tight VRAM** | **QLoRA (4-bit NF4)** | Retains nearly all of LoRA's quality (`-0.0008` to `-0.0014` BERTScore F1) while compressing the frozen backbone into 4-bit NormalFloat with double quantization. |
+| **Best quality-per-megabyte balance** | **IA³ (4-bit)** | Captures **`85%–90%` of QLoRA's ROUGE-L gain** with **`8.2×–8.9×` smaller adapters** (`1.02–1.59 MB`), while training `16%–27%` faster and decoding `25%–31%` faster than QLoRA. |
+| **Extreme multi-tenant storage & fastest decode** | **Prompt Tuning (4-bit)** | **`71×–90×` smaller adapters** (`0.12–0.16 MB` — 100 3B adapters fit in `15.7 MB`), fastest 3B training (`5.17 h`), and **lowest decoding latency** (`2.89 s` / `3.91 s`) with zero internal per-layer hooks. |
+| **Adaptive SVD pruning caution** | **AdaLoRA (4-bit)** | Ranked 5th despite starting with `50%` more parameters (`r_init=12`) and taking longest (`7.05 h` / `9.26 h`). Global sensitivity pruning saturates narrow GQA `k_proj`/`v_proj` (`r ≈ 12.0`) while starving `q_proj`/`o_proj` (`r ≈ 3.5–4.5`). |
