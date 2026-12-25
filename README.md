@@ -24,13 +24,11 @@ peft-bench/
 │   └── reporting.py            # Multi-method aggregation, plots, CSV/JSON & Markdown reports
 ├── scripts/
 │   ├── run_remote.py           # Unified Colab / Kaggle GPU runner
-│   └── reporting/              # Paper, analysis, and slide figure/deck builders
+│   └── reporting/              # Report, comparison, and slide figure/deck builders
 ├── tests/                      # Unit tests covering config, data, CLI, AdaLoRA resume & reporting
 ├── docs/
-│   ├── paper/                  # ArXiv paper (PDF, LaTeX, BibTeX, figures)
-│   ├── reports/                # Full comparative analysis report (PDF)
-│   ├── slides/                 # Final presentation deck (PPTX, PDF, slide figure)
-│   └── markdown/               # Markdown documentation (ANALYSIS_REPORT.md)
+│   ├── report/                 # Benchmark report (PDF, LaTeX, BibTeX, figures)
+│   └── slides/                 # Final presentation deck (PPTX, PDF, slide figure)
 └── artifacts/
     ├── data/                   # Fixed split manifest (SHA-256) & CC BY-SA 3.0 attribution
     ├── registry/               # Consolidated runs.json, metrics.json, results.csv
@@ -108,12 +106,11 @@ python scripts/run_remote.py --step run --methods qlora,ia3 --models 1.5B --gpu 
 python scripts/run_remote.py --step pilot --methods prompt_tuning --models 1.5B --gpu 0
 ```
 
-## Reports & Presentation
+## Report & Presentation
 
-- **ArXiv Paper**: [`docs/paper/PEFT_Bench_ArXiv_Paper.pdf`](docs/paper/PEFT_Bench_ArXiv_Paper.pdf) · [`docs/paper/main.tex`](docs/paper/main.tex)
-- **Full Analysis Report**: [`docs/reports/PEFT_Benchmark_Analysis_Report.pdf`](docs/reports/PEFT_Benchmark_Analysis_Report.pdf) · [`docs/markdown/ANALYSIS_REPORT.md`](docs/markdown/ANALYSIS_REPORT.md)
+- **Benchmark Report**: [`docs/report/PEFT_Benchmark_Report.pdf`](docs/report/PEFT_Benchmark_Report.pdf) · [`docs/report/main.tex`](docs/report/main.tex) · [`docs/report/references.bib`](docs/report/references.bib)
 - **Presentation Deck**: [`docs/slides/PEFT_Benchmark_Presentation.pptx`](docs/slides/PEFT_Benchmark_Presentation.pptx) · [`docs/slides/PEFT_Benchmark_Presentation.pdf`](docs/slides/PEFT_Benchmark_Presentation.pdf)
-- **Auto-Generated Unified Report**: [`artifacts/reports/report.md`](artifacts/reports/report.md)
+- **Auto-Generated Unified Summary**: [`artifacts/reports/report.md`](artifacts/reports/report.md)
 
 ## Team
 

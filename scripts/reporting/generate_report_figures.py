@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate publication-grade arXiv figures (PDF + 300 DPI PNG) into docs/paper/figures/."""
+"""Generate publication-grade benchmark report figures (PDF + 300 DPI PNG) into docs/report/figures/."""
 
 from pathlib import Path
 import json
@@ -11,7 +11,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNS_DIR = ROOT / "artifacts" / "runs"
-OUT_DIR = ROOT / "docs" / "paper" / "figures"
+OUT_DIR = ROOT / "docs" / "report" / "figures"
 
 METHODS = ["base", "lora", "qlora", "ia3", "prompt_tuning", "adalora"]
 PEFT_ONLY = ["lora", "qlora", "ia3", "prompt_tuning", "adalora"]
@@ -53,7 +53,7 @@ PURE_MB = {
 }
 
 
-def setup_arxiv_style():
+def setup_report_style():
     plt.rcParams.update({
         "font.family": "serif",
         "font.serif": ["DejaVu Serif", "Liberation Serif", "Times New Roman"],
@@ -379,7 +379,7 @@ def fig4_adalora_gqa(rank_data):
 
 
 def main():
-    setup_arxiv_style()
+    setup_report_style()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     baselines, runs = load_data()
     rank_data = load_adalora_ranks()
@@ -387,7 +387,7 @@ def main():
     fig2_pareto_frontiers(baselines, runs)
     fig3_training_and_time(runs)
     fig4_adalora_gqa(rank_data)
-    print(f"[OK] Generated 4 arXiv figures (PDF + PNG) in {OUT_DIR}")
+    print(f"[OK] Generated 4 benchmark report figures (PDF + PNG) in {OUT_DIR}")
 
 
 if __name__ == "__main__":

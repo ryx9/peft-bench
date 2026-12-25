@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build an ultra-clean, minimal-text, TrustLLM-inspired 10-slide PowerPoint deck (.pptx)
-giving the presenter maximum independence while using the paper/report benchmark figures."""
+giving the presenter maximum independence while using the benchmark report figures."""
 
 from pathlib import Path
 from pptx import Presentation
@@ -13,7 +13,7 @@ from pptx.oxml import parse_xml
 
 ROOT = Path(__file__).resolve().parents[2]
 FIG_DIR = ROOT / "docs" / "slides" / "figures"
-PAPER_FIG_DIR = ROOT / "docs" / "paper" / "figures"
+REPORT_FIG_DIR = ROOT / "docs" / "report" / "figures"
 OUT_PPTX = ROOT / "docs" / "slides" / "PEFT_Benchmark_Presentation.pptx"
 
 # --- TrustLLM-Inspired Crisp Light Palette ---
@@ -571,7 +571,7 @@ def build_slide_7(prs):
     )
 
     # Report Figure 1: 3-panel quality scaling
-    add_centered_picture(slide, PAPER_FIG_DIR / "fig1_quality_scaling.png", 0.50, 1.38, 12.33, 3.74, pad_x=0.04, pad_y=0.02)
+    add_centered_picture(slide, REPORT_FIG_DIR / "fig1_quality_scaling.png", 0.50, 1.38, 12.33, 3.74, pad_x=0.04, pad_y=0.02)
 
     kpis = [
         ("0.892 F1 · 5.11 PPL", "LoRA (FP16) #1 on 3B", C_BLUE_BG, C_BLUE),
@@ -606,7 +606,7 @@ def build_slide_8(prs):
     )
 
     # Report Figure 2: 2-panel Pareto frontiers
-    add_centered_picture(slide, PAPER_FIG_DIR / "fig2_pareto_frontiers.png", 0.50, 1.24, 12.33, 3.48, pad_x=0.04, pad_y=0.02)
+    add_centered_picture(slide, REPORT_FIG_DIR / "fig2_pareto_frontiers.png", 0.50, 1.24, 12.33, 3.48, pad_x=0.04, pad_y=0.02)
 
     headers = ["Method (3B)", "F1", "Size", "VRAM", "Train", "Latency"]
     rows = [
@@ -686,7 +686,7 @@ def build_slide_9(prs):
 
     add_rect(slide, 6.66, 1.48, 0.015, 4.88, fill_color=C_RULE)
 
-    add_centered_picture(slide, PAPER_FIG_DIR / "fig4_adalora_ranks.png", 6.84, 1.38, 5.88, 4.18, pad_x=0.04, pad_y=0.02)
+    add_centered_picture(slide, REPORT_FIG_DIR / "fig4_adalora_ranks.png", 6.84, 1.38, 5.88, 4.18, pad_x=0.04, pad_y=0.02)
     add_accent_box(slide, 6.86, 5.72, 5.82, 0.64, fill_color=C_AMBER_BG, accent_color=C_AMBER_DK)
     add_textbox(slide, 7.09, 5.72, 5.45, 0.64,
                 "k/v maxed (~12), q/o starved (3.5–4.5) · Slowest (9.3 h)",
