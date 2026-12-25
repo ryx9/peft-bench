@@ -4,19 +4,32 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "peft-bench"
-version = "0.1.0"
+version = "0.2.0"
 description = "Unified PEFT benchmark (LoRA, QLoRA, IA3, AdaLoRA, Prompt Tuning) for Qwen2.5 and Dolly 15K"
 requires-python = ">=3.10,<3.14"
-dependencies = ["PyYAML==6.0.2", "jsonschema==4.23.0"]
+dependencies = [
+    "PyYAML==6.0.2",
+    "jsonschema==4.23.0",
+]
 
 [project.optional-dependencies]
-train = ["torch==2.14.1", "transformers==5.24.1", "peft==0.22.0", "trl==1.20.0", "bitsandbytes==0.50.2", "datasets==5.0.1", "accelerate==1.16.0", "bert-score==0.3.13", "rouge-score==0.1.2"]
-report = ["matplotlib==3.10.0"]
+train = [
+    "torch==2.14.1",
+    "transformers==5.24.1",
+    "peft==0.22.0",
+    "trl==1.20.0",
+    "bitsandbytes==0.51.0",
+    "datasets==5.0.1",
+    "accelerate==1.16.0",
+    "bert-score==0.3.13",
+    "rouge-score==0.1.2",
+]
+report = [
+    "matplotlib==3.10.0",
+]
 
 [project.scripts]
-qlora-bench = "qlora_bench.cli:main"
-adalora-bench = "adalora_bench.cli:main"
-prompt-tuning-bench = "prompt_tuning_bench.cli:main"
+peft-bench = "peft_bench.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

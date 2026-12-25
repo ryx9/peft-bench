@@ -1,15 +1,14 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-19T16:39:12.966572+00:00",
-  "method": null,
+  "generated_at": "2026-12-25T05:38:54.696830+00:00",
   "methods": [
-    "adalora",
-    "ia3",
     "lora",
-    "prompt_tuning",
-    "qlora"
+    "qlora",
+    "ia3",
+    "adalora",
+    "prompt_tuning"
   ],
-  "planned_runs": 2,
+  "planned_runs": 10,
   "completed_runs": 10,
   "missing_planned_runs": [],
   "missing_or_incomplete": [],
@@ -6704,19 +6703,22 @@
       "evaluation": {
         "bertscore_precision": null,
         "bertscore_recall": null,
-        "bertscore_f1": null,
-        "rouge1": null,
-        "rouge2": null,
-        "rougeL": null,
-        "response_only_loss": null,
-        "perplexity": null
+        "bertscore_f1": 0.8919921517372131,
+        "rouge1": 0.43978952435608726,
+        "rouge2": 0.25753786247079063,
+        "rougeL": 0.3697396668911449,
+        "response_only_loss": 1.6303420132249826,
+        "perplexity": 5.10562060973104
       },
       "inference": {
-        "latency_ms": null,
+        "latency_ms": 4164.01265242368,
         "time_to_first_token_ms": null,
         "tokens_per_second": null,
-        "batch_size": null,
-        "generation_config": null
+        "batch_size": 1,
+        "generation_config": {
+          "do_sample": false,
+          "max_new_tokens": 128
+        }
       },
       "environment": {
         "platform": "kaggle",
@@ -11393,12 +11395,12 @@
       "gpu_name": "Tesla T4",
       "bertscore_precision": null,
       "bertscore_recall": null,
-      "bertscore_f1": null,
-      "rouge1": null,
-      "rouge2": null,
-      "rougeL": null,
-      "response_only_loss": null,
-      "perplexity": null,
+      "bertscore_f1": 0.8919921517372131,
+      "rouge1": 0.43978952435608726,
+      "rouge2": 0.25753786247079063,
+      "rougeL": 0.3697396668911449,
+      "response_only_loss": 1.6303420132249826,
+      "perplexity": 5.10562060973104,
       "trainable_parameters": 3686400,
       "trainable_percentage": 0.11931544750584314,
       "adapter_size_mb": 25.005647659301758,
@@ -11407,13 +11409,13 @@
       "tokens_per_second": 341.3256129626188,
       "peak_vram_allocated_mb": 7422.24658203125,
       "peak_vram_reserved_mb": 9458.0,
-      "inference_latency_ms": null,
+      "inference_latency_ms": 4164.01265242368,
       "inference_ttft_ms": null,
       "inference_tokens_per_second": null,
-      "delta_bertscore_f1": null,
-      "delta_rougeL": null,
-      "delta_response_only_loss": null,
-      "delta_perplexity": null
+      "delta_bertscore_f1": 0.015980958938598633,
+      "delta_rougeL": 0.08636021870903565,
+      "delta_response_only_loss": -0.1488164182691838,
+      "delta_perplexity": -0.819247527738657
     },
     {
       "run_id": "qwen25-15b-prompt-tuning-seed-1",
@@ -11611,10 +11613,6 @@
   "aggregates": {
     "Qwen/Qwen2.5-1.5B": {
       "completed_seeds": [
-        1,
-        1,
-        1,
-        1,
         1
       ],
       "missing_seeds": [],
@@ -11767,10 +11765,6 @@
     },
     "Qwen/Qwen2.5-3B": {
       "completed_seeds": [
-        1,
-        1,
-        1,
-        1,
         1
       ],
       "missing_seeds": [],
@@ -11812,34 +11806,34 @@
           "sample_std": 0.0029332001792806896
         },
         "bertscore_f1": {
-          "n": 4,
-          "mean": 0.8874878436326981,
-          "sample_std": 0.002607170721535314
+          "n": 5,
+          "mean": 0.888388705253601,
+          "sample_std": 0.0030258490838941826
         },
         "rouge1": {
-          "n": 4,
-          "mean": 0.41913826488373573,
-          "sample_std": 0.009923849013239276
+          "n": 5,
+          "mean": 0.42326851677820604,
+          "sample_std": 0.012615743655728557
         },
         "rouge2": {
-          "n": 4,
-          "mean": 0.23284081691765932,
-          "sample_std": 0.014270929907250481
+          "n": 5,
+          "mean": 0.23778022602828558,
+          "sample_std": 0.016575083472608238
         },
         "rougeL": {
-          "n": 4,
-          "mean": 0.3467800177705351,
-          "sample_std": 0.012982214187197423
+          "n": 5,
+          "mean": 0.35137194759465706,
+          "sample_std": 0.01522604713804625
         },
         "response_only_loss": {
-          "n": 4,
-          "mean": 1.6682782680945247,
-          "sample_std": 0.010531003707323459
+          "n": 5,
+          "mean": 1.6606910171206164,
+          "sample_std": 0.019261578751964107
         },
         "perplexity": {
-          "n": 4,
-          "mean": 5.303250294723333,
-          "sample_std": 0.05592803621381256
+          "n": 5,
+          "mean": 5.2637243577248745,
+          "sample_std": 0.10078421207749134
         },
         "trainable_parameters": {
           "n": 5,
@@ -11882,9 +11876,9 @@
           "sample_std": 1972.1260608794764
         },
         "inference_latency_ms": {
-          "n": 4,
-          "mean": 5245.743103970858,
-          "sample_std": 1112.0298519571345
+          "n": 5,
+          "mean": 5029.3970136614225,
+          "sample_std": 1077.722574549567
         },
         "inference_ttft_ms": {
           "n": 4,
@@ -11897,30 +11891,30 @@
           "sample_std": 2.8950096886236403
         },
         "delta_bertscore_f1": {
-          "n": 4,
-          "mean": 0.011476650834083557,
-          "sample_std": 0.002607170721535314
+          "n": 5,
+          "mean": 0.012377512454986573,
+          "sample_std": 0.0030258490838941826
         },
         "delta_rougeL": {
-          "n": 4,
-          "mean": 0.06340056958842584,
-          "sample_std": 0.012982214187197425
+          "n": 5,
+          "mean": 0.0679924994125478,
+          "sample_std": 0.01522604713804625
         },
         "delta_response_only_loss": {
-          "n": 4,
-          "mean": -0.1108801633996418,
-          "sample_std": 0.010531003707323459
+          "n": 5,
+          "mean": -0.1184674143735502,
+          "sample_std": 0.019261578751964107
         },
         "delta_perplexity": {
-          "n": 4,
-          "mean": -0.6216178427463639,
-          "sample_std": 0.05592803621381256
+          "n": 5,
+          "mean": -0.6611437797448225,
+          "sample_std": 0.10078421207749134
         }
       }
     }
   },
   "aggregates_by_method": {
-    "adalora": {
+    "lora": {
       "Qwen/Qwen2.5-1.5B": {
         "completed_seeds": [
           1
@@ -11958,107 +11952,410 @@
         "metrics": {
           "bertscore_precision": {
             "n": 1,
-            "mean": 0.8908141851425171,
+            "mean": 0.8941583037376404,
             "sample_std": null
           },
           "bertscore_recall": {
             "n": 1,
-            "mean": 0.8753513097763062,
+            "mean": 0.8834463357925415,
             "sample_std": null
           },
           "bertscore_f1": {
             "n": 1,
-            "mean": 0.8823793530464172,
+            "mean": 0.8881920576095581,
             "sample_std": null
           },
           "rouge1": {
             "n": 1,
-            "mean": 0.38778955568748763,
+            "mean": 0.42088626209996083,
             "sample_std": null
           },
           "rouge2": {
             "n": 1,
-            "mean": 0.20351820997334358,
+            "mean": 0.2415364232322053,
             "sample_std": null
           },
           "rougeL": {
             "n": 1,
-            "mean": 0.3198926455483656,
+            "mean": 0.3552657299406604,
             "sample_std": null
           },
           "response_only_loss": {
             "n": 1,
-            "mean": 1.787703459298658,
+            "mean": 1.7228953446143087,
             "sample_std": null
           },
           "perplexity": {
             "n": 1,
-            "mean": 5.975713227414569,
+            "mean": 5.600721028904061,
             "sample_std": null
           },
           "trainable_parameters": {
             "n": 1,
-            "mean": 3269952.0,
+            "mean": 2179072.0,
             "sample_std": null
           },
           "trainable_percentage": {
             "n": 1,
-            "mean": 0.3666331933496041,
+            "mean": 0.1409587513492263,
             "sample_std": null
           },
           "adapter_size_mb": {
             "n": 1,
-            "mean": 18.214991569519043,
+            "mean": 19.247421264648438,
             "sample_std": null
           },
           "training_time_seconds": {
             "n": 1,
-            "mean": 25379.314587831497,
+            "mean": 13034.71959233284,
             "sample_std": null
           },
           "training_time_hours": {
             "n": 1,
-            "mean": 7.049809607730971,
+            "mean": 3.6207554423146777,
             "sample_std": null
           },
           "tokens_per_second": {
             "n": 1,
-            "mean": 252.53046049844536,
+            "mean": 491.6906692622579,
             "sample_std": null
           },
           "peak_vram_allocated_mb": {
             "n": 1,
-            "mean": 7541.08349609375,
+            "mean": 9370.44482421875,
             "sample_std": null
           },
           "peak_vram_reserved_mb": {
             "n": 1,
-            "mean": 12686.0,
+            "mean": 13968.0,
             "sample_std": null
           },
           "inference_latency_ms": {
             "n": 1,
-            "mean": 4644.018576325778,
+            "mean": 3331.0350805123267,
             "sample_std": null
           },
           "inference_ttft_ms": {
             "n": 1,
-            "mean": 104.33318965822998,
+            "mean": 68.66491421318914,
             "sample_std": null
           },
           "inference_tokens_per_second": {
             "n": 1,
-            "mean": 11.549101915926373,
+            "mean": 17.584609173284978,
             "sample_std": null
           },
           "delta_bertscore_f1": {
             "n": 1,
-            "mean": 0.004164516925811768,
+            "mean": 0.009977221488952637,
             "sample_std": null
           },
           "delta_rougeL": {
             "n": 1,
-            "mean": 0.035928832958939894,
+            "mean": 0.0713019173512347,
+            "sample_std": null
+          },
+          "delta_response_only_loss": {
+            "n": 0,
+            "mean": null,
+            "sample_std": null
+          },
+          "delta_perplexity": {
+            "n": 0,
+            "mean": null,
+            "sample_std": null
+          }
+        }
+      },
+      "Qwen/Qwen2.5-3B": {
+        "completed_seeds": [
+          1
+        ],
+        "missing_seeds": [],
+        "seed_coverage_complete": true,
+        "baseline": {
+          "schema_version": "1.0",
+          "run_id": "base-qwen25-3b",
+          "model_id": "Qwen/Qwen2.5-3B",
+          "split": "test",
+          "n": 1501,
+          "measured_at": "2026-12-11T14:42:37.579803+00:00",
+          "bertscore_precision": 0.8694446086883545,
+          "bertscore_recall": 0.8837866187095642,
+          "bertscore_f1": 0.8760111927986145,
+          "rouge1": 0.3750521202817292,
+          "rouge2": 0.18224095621365655,
+          "rougeL": 0.28337944818210925,
+          "response_only_loss": 1.7791584314941664,
+          "perplexity": 5.924868137469697,
+          "mean_latency_ms": 5408.410944702833,
+          "mean_generation_tokens_per_second": 16.063513325339738,
+          "decoding": {
+            "batch_size": 1,
+            "max_new_tokens": 128,
+            "do_sample": false
+          },
+          "method": "base",
+          "_artifact_path": "artifacts/runs/base/base-qwen25-3b"
+        },
+        "metrics": {
+          "bertscore_precision": {
+            "n": 0,
+            "mean": null,
+            "sample_std": null
+          },
+          "bertscore_recall": {
+            "n": 0,
+            "mean": null,
+            "sample_std": null
+          },
+          "bertscore_f1": {
+            "n": 1,
+            "mean": 0.8919921517372131,
+            "sample_std": null
+          },
+          "rouge1": {
+            "n": 1,
+            "mean": 0.43978952435608726,
+            "sample_std": null
+          },
+          "rouge2": {
+            "n": 1,
+            "mean": 0.25753786247079063,
+            "sample_std": null
+          },
+          "rougeL": {
+            "n": 1,
+            "mean": 0.3697396668911449,
+            "sample_std": null
+          },
+          "response_only_loss": {
+            "n": 1,
+            "mean": 1.6303420132249826,
+            "sample_std": null
+          },
+          "perplexity": {
+            "n": 1,
+            "mean": 5.10562060973104,
+            "sample_std": null
+          },
+          "trainable_parameters": {
+            "n": 1,
+            "mean": 3686400.0,
+            "sample_std": null
+          },
+          "trainable_percentage": {
+            "n": 1,
+            "mean": 0.11931544750584314,
+            "sample_std": null
+          },
+          "adapter_size_mb": {
+            "n": 1,
+            "mean": 25.005647659301758,
+            "sample_std": null
+          },
+          "training_time_seconds": {
+            "n": 1,
+            "mean": 18776.938373804092,
+            "sample_std": null
+          },
+          "training_time_hours": {
+            "n": 1,
+            "mean": 5.215816214945582,
+            "sample_std": null
+          },
+          "tokens_per_second": {
+            "n": 1,
+            "mean": 341.3256129626188,
+            "sample_std": null
+          },
+          "peak_vram_allocated_mb": {
+            "n": 1,
+            "mean": 7422.24658203125,
+            "sample_std": null
+          },
+          "peak_vram_reserved_mb": {
+            "n": 1,
+            "mean": 9458.0,
+            "sample_std": null
+          },
+          "inference_latency_ms": {
+            "n": 1,
+            "mean": 4164.01265242368,
+            "sample_std": null
+          },
+          "inference_ttft_ms": {
+            "n": 0,
+            "mean": null,
+            "sample_std": null
+          },
+          "inference_tokens_per_second": {
+            "n": 0,
+            "mean": null,
+            "sample_std": null
+          },
+          "delta_bertscore_f1": {
+            "n": 1,
+            "mean": 0.015980958938598633,
+            "sample_std": null
+          },
+          "delta_rougeL": {
+            "n": 1,
+            "mean": 0.08636021870903565,
+            "sample_std": null
+          },
+          "delta_response_only_loss": {
+            "n": 1,
+            "mean": -0.1488164182691838,
+            "sample_std": null
+          },
+          "delta_perplexity": {
+            "n": 1,
+            "mean": -0.819247527738657,
+            "sample_std": null
+          }
+        }
+      }
+    },
+    "qlora": {
+      "Qwen/Qwen2.5-1.5B": {
+        "completed_seeds": [
+          1
+        ],
+        "missing_seeds": [],
+        "seed_coverage_complete": true,
+        "baseline": {
+          "schema_version": "1.0",
+          "run_id": "base-qwen25-15b",
+          "split": "test",
+          "n": 1501,
+          "measured_at": "2026-12-11T12:21:25.768503+00:00",
+          "bertscore_precision": 0.876268208026886,
+          "bertscore_recall": 0.881318211555481,
+          "bertscore_f1": 0.8782148361206055,
+          "rouge1": 0.3688636517238055,
+          "rouge2": 0.17386472285136942,
+          "rougeL": 0.2839638125894257,
+          "response_only_loss": null,
+          "perplexity": null,
+          "mean_latency_ms": null,
+          "mean_generation_tokens_per_second": null,
+          "decoding": {
+            "batch_size": 1,
+            "max_new_tokens": 128,
+            "do_sample": false
+          },
+          "warnings": [
+            "Response-only loss and inference timings were not retained in the interrupted scoring pass."
+          ],
+          "model_id": "Qwen/Qwen2.5-1.5B",
+          "method": "base",
+          "_artifact_path": "artifacts/runs/base/base-qwen25-15b"
+        },
+        "metrics": {
+          "bertscore_precision": {
+            "n": 1,
+            "mean": 0.8930386900901794,
+            "sample_std": null
+          },
+          "bertscore_recall": {
+            "n": 1,
+            "mean": 0.883034348487854,
+            "sample_std": null
+          },
+          "bertscore_f1": {
+            "n": 1,
+            "mean": 0.8874326348304749,
+            "sample_std": null
+          },
+          "rouge1": {
+            "n": 1,
+            "mean": 0.4157153362899944,
+            "sample_std": null
+          },
+          "rouge2": {
+            "n": 1,
+            "mean": 0.23778860753795972,
+            "sample_std": null
+          },
+          "rougeL": {
+            "n": 1,
+            "mean": 0.3503372266727154,
+            "sample_std": null
+          },
+          "response_only_loss": {
+            "n": 1,
+            "mean": 1.7563375963518164,
+            "sample_std": null
+          },
+          "perplexity": {
+            "n": 1,
+            "mean": 5.791188836633162,
+            "sample_std": null
+          },
+          "trainable_parameters": {
+            "n": 1,
+            "mean": 2179072.0,
+            "sample_std": null
+          },
+          "trainable_percentage": {
+            "n": 1,
+            "mean": 0.24462089795871447,
+            "sample_std": null
+          },
+          "adapter_size_mb": {
+            "n": 1,
+            "mean": 19.247421264648438,
+            "sample_std": null
+          },
+          "training_time_seconds": {
+            "n": 1,
+            "mean": 19441.99678424361,
+            "sample_std": null
+          },
+          "training_time_hours": {
+            "n": 1,
+            "mean": 5.400554662289891,
+            "sample_std": null
+          },
+          "tokens_per_second": {
+            "n": 1,
+            "mean": 329.6497819192158,
+            "sample_std": null
+          },
+          "peak_vram_allocated_mb": {
+            "n": 1,
+            "mean": 7538.45849609375,
+            "sample_std": null
+          },
+          "peak_vram_reserved_mb": {
+            "n": 1,
+            "mean": 12980.0,
+            "sample_std": null
+          },
+          "inference_latency_ms": {
+            "n": 1,
+            "mean": 4902.196362648227,
+            "sample_std": null
+          },
+          "inference_ttft_ms": {
+            "n": 1,
+            "mean": 99.95732567221201,
+            "sample_std": null
+          },
+          "inference_tokens_per_second": {
+            "n": 1,
+            "mean": 12.044934802322926,
+            "sample_std": null
+          },
+          "delta_bertscore_f1": {
+            "n": 1,
+            "mean": 0.009217798709869385,
+            "sample_std": null
+          },
+          "delta_rougeL": {
+            "n": 1,
+            "mean": 0.06637341408328967,
             "sample_std": null
           },
           "delta_response_only_loss": {
@@ -12107,117 +12404,117 @@
         "metrics": {
           "bertscore_precision": {
             "n": 1,
-            "mean": 0.8920122385025024,
+            "mean": 0.896078884601593,
             "sample_std": null
           },
           "bertscore_recall": {
             "n": 1,
-            "mean": 0.8795124292373657,
+            "mean": 0.8862411379814148,
             "sample_std": null
           },
           "bertscore_f1": {
             "n": 1,
-            "mean": 0.8850839138031006,
+            "mean": 0.8905667066574097,
             "sample_std": null
           },
           "rouge1": {
             "n": 1,
-            "mean": 0.40883015188518923,
+            "mean": 0.4306249973968204,
             "sample_std": null
           },
           "rouge2": {
             "n": 1,
-            "mean": 0.21669234854085073,
+            "mean": 0.25046163566576884,
             "sample_std": null
           },
           "rougeL": {
             "n": 1,
-            "mean": 0.33316395356718437,
+            "mean": 0.3628119797351349,
             "sample_std": null
           },
           "response_only_loss": {
             "n": 1,
-            "mean": 1.6817430247605054,
+            "mean": 1.6570780328512416,
             "sample_std": null
           },
           "perplexity": {
             "n": 1,
-            "mean": 5.3749164234137154,
+            "mean": 5.243965740796598,
             "sample_std": null
           },
           "trainable_parameters": {
             "n": 1,
-            "mean": 5531328.0,
+            "mean": 3686400.0,
             "sample_std": null
           },
           "trainable_percentage": {
             "n": 1,
-            "mean": 0.32456957245036855,
+            "mean": 0.2165465635263405,
             "sample_std": null
           },
           "adapter_size_mb": {
             "n": 1,
-            "mean": 23.091160774230957,
+            "mean": 25.005647659301758,
             "sample_std": null
           },
           "training_time_seconds": {
             "n": 1,
-            "mean": 33333.224509477615,
+            "mean": 24597.505829811096,
             "sample_std": null
           },
           "training_time_hours": {
             "n": 1,
-            "mean": 9.259229030410449,
+            "mean": 6.83264050828086,
             "sample_std": null
           },
           "tokens_per_second": {
             "n": 1,
-            "mean": 192.27212771382855,
+            "mean": 260.5569054173173,
             "sample_std": null
           },
           "peak_vram_allocated_mb": {
             "n": 1,
-            "mean": 8581.39794921875,
+            "mean": 8576.76513671875,
             "sample_std": null
           },
           "peak_vram_reserved_mb": {
             "n": 1,
-            "mean": 13704.0,
+            "mean": 13854.0,
             "sample_std": null
           },
           "inference_latency_ms": {
             "n": 1,
-            "mean": 6355.092486034626,
+            "mean": 5937.437686673583,
             "sample_std": null
           },
           "inference_ttft_ms": {
             "n": 1,
-            "mean": 139.43441796335546,
+            "mean": 136.8492836176941,
             "sample_std": null
           },
           "inference_tokens_per_second": {
             "n": 1,
-            "mean": 9.077372479735944,
+            "mean": 9.742042702275889,
             "sample_std": null
           },
           "delta_bertscore_f1": {
             "n": 1,
-            "mean": 0.009072721004486084,
+            "mean": 0.014555513858795166,
             "sample_std": null
           },
           "delta_rougeL": {
             "n": 1,
-            "mean": 0.04978450538507512,
+            "mean": 0.07943253155302565,
             "sample_std": null
           },
           "delta_response_only_loss": {
             "n": 1,
-            "mean": -0.097415406733661,
+            "mean": -0.12208039864292486,
             "sample_std": null
           },
           "delta_perplexity": {
             "n": 1,
-            "mean": -0.5499517140559815,
+            "mean": -0.6809023966730994,
             "sample_std": null
           }
         }
@@ -12526,7 +12823,7 @@
         }
       }
     },
-    "lora": {
+    "adalora": {
       "Qwen/Qwen2.5-1.5B": {
         "completed_seeds": [
           1
@@ -12564,107 +12861,107 @@
         "metrics": {
           "bertscore_precision": {
             "n": 1,
-            "mean": 0.8941583037376404,
+            "mean": 0.8908141851425171,
             "sample_std": null
           },
           "bertscore_recall": {
             "n": 1,
-            "mean": 0.8834463357925415,
+            "mean": 0.8753513097763062,
             "sample_std": null
           },
           "bertscore_f1": {
             "n": 1,
-            "mean": 0.8881920576095581,
+            "mean": 0.8823793530464172,
             "sample_std": null
           },
           "rouge1": {
             "n": 1,
-            "mean": 0.42088626209996083,
+            "mean": 0.38778955568748763,
             "sample_std": null
           },
           "rouge2": {
             "n": 1,
-            "mean": 0.2415364232322053,
+            "mean": 0.20351820997334358,
             "sample_std": null
           },
           "rougeL": {
             "n": 1,
-            "mean": 0.3552657299406604,
+            "mean": 0.3198926455483656,
             "sample_std": null
           },
           "response_only_loss": {
             "n": 1,
-            "mean": 1.7228953446143087,
+            "mean": 1.787703459298658,
             "sample_std": null
           },
           "perplexity": {
             "n": 1,
-            "mean": 5.600721028904061,
+            "mean": 5.975713227414569,
             "sample_std": null
           },
           "trainable_parameters": {
             "n": 1,
-            "mean": 2179072.0,
+            "mean": 3269952.0,
             "sample_std": null
           },
           "trainable_percentage": {
             "n": 1,
-            "mean": 0.1409587513492263,
+            "mean": 0.3666331933496041,
             "sample_std": null
           },
           "adapter_size_mb": {
             "n": 1,
-            "mean": 19.247421264648438,
+            "mean": 18.214991569519043,
             "sample_std": null
           },
           "training_time_seconds": {
             "n": 1,
-            "mean": 13034.71959233284,
+            "mean": 25379.314587831497,
             "sample_std": null
           },
           "training_time_hours": {
             "n": 1,
-            "mean": 3.6207554423146777,
+            "mean": 7.049809607730971,
             "sample_std": null
           },
           "tokens_per_second": {
             "n": 1,
-            "mean": 491.6906692622579,
+            "mean": 252.53046049844536,
             "sample_std": null
           },
           "peak_vram_allocated_mb": {
             "n": 1,
-            "mean": 9370.44482421875,
+            "mean": 7541.08349609375,
             "sample_std": null
           },
           "peak_vram_reserved_mb": {
             "n": 1,
-            "mean": 13968.0,
+            "mean": 12686.0,
             "sample_std": null
           },
           "inference_latency_ms": {
             "n": 1,
-            "mean": 3331.0350805123267,
+            "mean": 4644.018576325778,
             "sample_std": null
           },
           "inference_ttft_ms": {
             "n": 1,
-            "mean": 68.66491421318914,
+            "mean": 104.33318965822998,
             "sample_std": null
           },
           "inference_tokens_per_second": {
             "n": 1,
-            "mean": 17.584609173284978,
+            "mean": 11.549101915926373,
             "sample_std": null
           },
           "delta_bertscore_f1": {
             "n": 1,
-            "mean": 0.009977221488952637,
+            "mean": 0.004164516925811768,
             "sample_std": null
           },
           "delta_rougeL": {
             "n": 1,
-            "mean": 0.0713019173512347,
+            "mean": 0.035928832958939894,
             "sample_std": null
           },
           "delta_response_only_loss": {
@@ -12712,118 +13009,118 @@
         },
         "metrics": {
           "bertscore_precision": {
-            "n": 0,
-            "mean": null,
+            "n": 1,
+            "mean": 0.8920122385025024,
             "sample_std": null
           },
           "bertscore_recall": {
-            "n": 0,
-            "mean": null,
+            "n": 1,
+            "mean": 0.8795124292373657,
             "sample_std": null
           },
           "bertscore_f1": {
-            "n": 0,
-            "mean": null,
+            "n": 1,
+            "mean": 0.8850839138031006,
             "sample_std": null
           },
           "rouge1": {
-            "n": 0,
-            "mean": null,
+            "n": 1,
+            "mean": 0.40883015188518923,
             "sample_std": null
           },
           "rouge2": {
-            "n": 0,
-            "mean": null,
+            "n": 1,
+            "mean": 0.21669234854085073,
             "sample_std": null
           },
           "rougeL": {
-            "n": 0,
-            "mean": null,
+            "n": 1,
+            "mean": 0.33316395356718437,
             "sample_std": null
           },
           "response_only_loss": {
-            "n": 0,
-            "mean": null,
+            "n": 1,
+            "mean": 1.6817430247605054,
             "sample_std": null
           },
           "perplexity": {
-            "n": 0,
-            "mean": null,
+            "n": 1,
+            "mean": 5.3749164234137154,
             "sample_std": null
           },
           "trainable_parameters": {
             "n": 1,
-            "mean": 3686400.0,
+            "mean": 5531328.0,
             "sample_std": null
           },
           "trainable_percentage": {
             "n": 1,
-            "mean": 0.11931544750584314,
+            "mean": 0.32456957245036855,
             "sample_std": null
           },
           "adapter_size_mb": {
             "n": 1,
-            "mean": 25.005647659301758,
+            "mean": 23.091160774230957,
             "sample_std": null
           },
           "training_time_seconds": {
             "n": 1,
-            "mean": 18776.938373804092,
+            "mean": 33333.224509477615,
             "sample_std": null
           },
           "training_time_hours": {
             "n": 1,
-            "mean": 5.215816214945582,
+            "mean": 9.259229030410449,
             "sample_std": null
           },
           "tokens_per_second": {
             "n": 1,
-            "mean": 341.3256129626188,
+            "mean": 192.27212771382855,
             "sample_std": null
           },
           "peak_vram_allocated_mb": {
             "n": 1,
-            "mean": 7422.24658203125,
+            "mean": 8581.39794921875,
             "sample_std": null
           },
           "peak_vram_reserved_mb": {
             "n": 1,
-            "mean": 9458.0,
+            "mean": 13704.0,
             "sample_std": null
           },
           "inference_latency_ms": {
-            "n": 0,
-            "mean": null,
+            "n": 1,
+            "mean": 6355.092486034626,
             "sample_std": null
           },
           "inference_ttft_ms": {
-            "n": 0,
-            "mean": null,
+            "n": 1,
+            "mean": 139.43441796335546,
             "sample_std": null
           },
           "inference_tokens_per_second": {
-            "n": 0,
-            "mean": null,
+            "n": 1,
+            "mean": 9.077372479735944,
             "sample_std": null
           },
           "delta_bertscore_f1": {
-            "n": 0,
-            "mean": null,
+            "n": 1,
+            "mean": 0.009072721004486084,
             "sample_std": null
           },
           "delta_rougeL": {
-            "n": 0,
-            "mean": null,
+            "n": 1,
+            "mean": 0.04978450538507512,
             "sample_std": null
           },
           "delta_response_only_loss": {
-            "n": 0,
-            "mean": null,
+            "n": 1,
+            "mean": -0.097415406733661,
             "sample_std": null
           },
           "delta_perplexity": {
-            "n": 0,
-            "mean": null,
+            "n": 1,
+            "mean": -0.5499517140559815,
             "sample_std": null
           }
         }
@@ -13127,309 +13424,6 @@
           "delta_perplexity": {
             "n": 1,
             "mean": -0.6096910741171211,
-            "sample_std": null
-          }
-        }
-      }
-    },
-    "qlora": {
-      "Qwen/Qwen2.5-1.5B": {
-        "completed_seeds": [
-          1
-        ],
-        "missing_seeds": [],
-        "seed_coverage_complete": true,
-        "baseline": {
-          "schema_version": "1.0",
-          "run_id": "base-qwen25-15b",
-          "split": "test",
-          "n": 1501,
-          "measured_at": "2026-12-11T12:21:25.768503+00:00",
-          "bertscore_precision": 0.876268208026886,
-          "bertscore_recall": 0.881318211555481,
-          "bertscore_f1": 0.8782148361206055,
-          "rouge1": 0.3688636517238055,
-          "rouge2": 0.17386472285136942,
-          "rougeL": 0.2839638125894257,
-          "response_only_loss": null,
-          "perplexity": null,
-          "mean_latency_ms": null,
-          "mean_generation_tokens_per_second": null,
-          "decoding": {
-            "batch_size": 1,
-            "max_new_tokens": 128,
-            "do_sample": false
-          },
-          "warnings": [
-            "Response-only loss and inference timings were not retained in the interrupted scoring pass."
-          ],
-          "model_id": "Qwen/Qwen2.5-1.5B",
-          "method": "base",
-          "_artifact_path": "artifacts/runs/base/base-qwen25-15b"
-        },
-        "metrics": {
-          "bertscore_precision": {
-            "n": 1,
-            "mean": 0.8930386900901794,
-            "sample_std": null
-          },
-          "bertscore_recall": {
-            "n": 1,
-            "mean": 0.883034348487854,
-            "sample_std": null
-          },
-          "bertscore_f1": {
-            "n": 1,
-            "mean": 0.8874326348304749,
-            "sample_std": null
-          },
-          "rouge1": {
-            "n": 1,
-            "mean": 0.4157153362899944,
-            "sample_std": null
-          },
-          "rouge2": {
-            "n": 1,
-            "mean": 0.23778860753795972,
-            "sample_std": null
-          },
-          "rougeL": {
-            "n": 1,
-            "mean": 0.3503372266727154,
-            "sample_std": null
-          },
-          "response_only_loss": {
-            "n": 1,
-            "mean": 1.7563375963518164,
-            "sample_std": null
-          },
-          "perplexity": {
-            "n": 1,
-            "mean": 5.791188836633162,
-            "sample_std": null
-          },
-          "trainable_parameters": {
-            "n": 1,
-            "mean": 2179072.0,
-            "sample_std": null
-          },
-          "trainable_percentage": {
-            "n": 1,
-            "mean": 0.24462089795871447,
-            "sample_std": null
-          },
-          "adapter_size_mb": {
-            "n": 1,
-            "mean": 19.247421264648438,
-            "sample_std": null
-          },
-          "training_time_seconds": {
-            "n": 1,
-            "mean": 19441.99678424361,
-            "sample_std": null
-          },
-          "training_time_hours": {
-            "n": 1,
-            "mean": 5.400554662289891,
-            "sample_std": null
-          },
-          "tokens_per_second": {
-            "n": 1,
-            "mean": 329.6497819192158,
-            "sample_std": null
-          },
-          "peak_vram_allocated_mb": {
-            "n": 1,
-            "mean": 7538.45849609375,
-            "sample_std": null
-          },
-          "peak_vram_reserved_mb": {
-            "n": 1,
-            "mean": 12980.0,
-            "sample_std": null
-          },
-          "inference_latency_ms": {
-            "n": 1,
-            "mean": 4902.196362648227,
-            "sample_std": null
-          },
-          "inference_ttft_ms": {
-            "n": 1,
-            "mean": 99.95732567221201,
-            "sample_std": null
-          },
-          "inference_tokens_per_second": {
-            "n": 1,
-            "mean": 12.044934802322926,
-            "sample_std": null
-          },
-          "delta_bertscore_f1": {
-            "n": 1,
-            "mean": 0.009217798709869385,
-            "sample_std": null
-          },
-          "delta_rougeL": {
-            "n": 1,
-            "mean": 0.06637341408328967,
-            "sample_std": null
-          },
-          "delta_response_only_loss": {
-            "n": 0,
-            "mean": null,
-            "sample_std": null
-          },
-          "delta_perplexity": {
-            "n": 0,
-            "mean": null,
-            "sample_std": null
-          }
-        }
-      },
-      "Qwen/Qwen2.5-3B": {
-        "completed_seeds": [
-          1
-        ],
-        "missing_seeds": [],
-        "seed_coverage_complete": true,
-        "baseline": {
-          "schema_version": "1.0",
-          "run_id": "base-qwen25-3b",
-          "model_id": "Qwen/Qwen2.5-3B",
-          "split": "test",
-          "n": 1501,
-          "measured_at": "2026-12-11T14:42:37.579803+00:00",
-          "bertscore_precision": 0.8694446086883545,
-          "bertscore_recall": 0.8837866187095642,
-          "bertscore_f1": 0.8760111927986145,
-          "rouge1": 0.3750521202817292,
-          "rouge2": 0.18224095621365655,
-          "rougeL": 0.28337944818210925,
-          "response_only_loss": 1.7791584314941664,
-          "perplexity": 5.924868137469697,
-          "mean_latency_ms": 5408.410944702833,
-          "mean_generation_tokens_per_second": 16.063513325339738,
-          "decoding": {
-            "batch_size": 1,
-            "max_new_tokens": 128,
-            "do_sample": false
-          },
-          "method": "base",
-          "_artifact_path": "artifacts/runs/base/base-qwen25-3b"
-        },
-        "metrics": {
-          "bertscore_precision": {
-            "n": 1,
-            "mean": 0.896078884601593,
-            "sample_std": null
-          },
-          "bertscore_recall": {
-            "n": 1,
-            "mean": 0.8862411379814148,
-            "sample_std": null
-          },
-          "bertscore_f1": {
-            "n": 1,
-            "mean": 0.8905667066574097,
-            "sample_std": null
-          },
-          "rouge1": {
-            "n": 1,
-            "mean": 0.4306249973968204,
-            "sample_std": null
-          },
-          "rouge2": {
-            "n": 1,
-            "mean": 0.25046163566576884,
-            "sample_std": null
-          },
-          "rougeL": {
-            "n": 1,
-            "mean": 0.3628119797351349,
-            "sample_std": null
-          },
-          "response_only_loss": {
-            "n": 1,
-            "mean": 1.6570780328512416,
-            "sample_std": null
-          },
-          "perplexity": {
-            "n": 1,
-            "mean": 5.243965740796598,
-            "sample_std": null
-          },
-          "trainable_parameters": {
-            "n": 1,
-            "mean": 3686400.0,
-            "sample_std": null
-          },
-          "trainable_percentage": {
-            "n": 1,
-            "mean": 0.2165465635263405,
-            "sample_std": null
-          },
-          "adapter_size_mb": {
-            "n": 1,
-            "mean": 25.005647659301758,
-            "sample_std": null
-          },
-          "training_time_seconds": {
-            "n": 1,
-            "mean": 24597.505829811096,
-            "sample_std": null
-          },
-          "training_time_hours": {
-            "n": 1,
-            "mean": 6.83264050828086,
-            "sample_std": null
-          },
-          "tokens_per_second": {
-            "n": 1,
-            "mean": 260.5569054173173,
-            "sample_std": null
-          },
-          "peak_vram_allocated_mb": {
-            "n": 1,
-            "mean": 8576.76513671875,
-            "sample_std": null
-          },
-          "peak_vram_reserved_mb": {
-            "n": 1,
-            "mean": 13854.0,
-            "sample_std": null
-          },
-          "inference_latency_ms": {
-            "n": 1,
-            "mean": 5937.437686673583,
-            "sample_std": null
-          },
-          "inference_ttft_ms": {
-            "n": 1,
-            "mean": 136.8492836176941,
-            "sample_std": null
-          },
-          "inference_tokens_per_second": {
-            "n": 1,
-            "mean": 9.742042702275889,
-            "sample_std": null
-          },
-          "delta_bertscore_f1": {
-            "n": 1,
-            "mean": 0.014555513858795166,
-            "sample_std": null
-          },
-          "delta_rougeL": {
-            "n": 1,
-            "mean": 0.07943253155302565,
-            "sample_std": null
-          },
-          "delta_response_only_loss": {
-            "n": 1,
-            "mean": -0.12208039864292486,
-            "sample_std": null
-          },
-          "delta_perplexity": {
-            "n": 1,
-            "mean": -0.6809023966730994,
             "sample_std": null
           }
         }
